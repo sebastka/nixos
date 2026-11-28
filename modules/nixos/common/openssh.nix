@@ -61,9 +61,9 @@
       X11Forwarding = false;
       LoginGraceTime = 10; # Leaves time for the Yubikey touch (sk keys)
       MaxAuthTries = 3;
+      AllowTcpForwarding = lib.mkDefault "no"; # No port forwarding by default (ssh -L, -R, -D); a host can allow it (e.g. hosts/zeus)
     };
     extraConfig = ''
-      AllowTcpForwarding no
       AllowAgentForwarding no
       ChannelTimeout *=2h
       UnusedConnectionTimeout 1m

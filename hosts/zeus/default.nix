@@ -47,6 +47,9 @@
 
   networking.hostName = "zeus";
 
+  # SSH port forwarding (ssh -L, -R, -D), off on the other hosts (modules/nixos/common/openssh.nix)
+  services.openssh.settings.AllowTcpForwarding = "yes";
+
   # Dual boot: Windows is on its own disks (Samsung 980 PRO 500 GB and 2 TB; their nvme names change between boots)
   # with its own ESP, never touched here. This ESP (./disko.nix) only has NixOS, the default boot entry. Windows:
   # firmware boot menu (F12), or from NixOS `boot-windows` then reboot: the next boot only, NixOS's afterwards.
