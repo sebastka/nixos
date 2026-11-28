@@ -209,6 +209,7 @@ in
         timerConfig = {
           OnCalendar = "07:00";
           Persistent = true;
+          OnBootSec = "5min"; # Also after each boot: on a new VM (Persistent only catches up on a timer that already ran), status.json would otherwise be missing, and Zabbix's items unsupported, until the first 07:00
         };
       };
     };
