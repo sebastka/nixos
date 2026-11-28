@@ -29,8 +29,15 @@
 #   journalctl -u 'kopia-snapshot@*'                 The last runs
 #   sudo kopia snapshot list --all                   The snapshots
 #   sudo kopia mount all /mnt/restore                Browse them (or `kopia snapshot restore <id> <dir>`)
+#
+# Monitoring: kopia-status checks, daily, what keeps the backups locked, for Zabbix (homelab repo:
+# k8s/infrastructure/monitoring/zabbix/base/templates/kopia-backups.yaml).
 let
   data = "/mnt/data_disk1";
+  # The repository's bucket (`kopia repository create`, above): kopia-status reads its locks directly
+  bucket = "sebastka-homelab-files";
+  endpoint = "hel1.your-objectstorage.com";
+  region = "hel1";
   shares = [
     "Documents"
     "Downloads"
@@ -56,6 +63,62 @@ let
   kopiaPackage = pkgs.kopia.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [ ./patches/kopia-retry-extend-blob-retention.patch ];
   });
+
+  # What keeps the backups locked, for Zabbix (its template: above), in a file the agent can read (status.json):
+  # - lastLockRenewal: the end of the last successful lock renewal (full maintenance's extend-blob-retention-time
+  #   task, `kopia maintenance info --json`), 0 if none of the runs kopia keeps succeeded;
+  # - oldestLock: the earliest lock expiry (S3 HEAD, ObjectLockRetainUntilDate) among a sample of pack blobs, the 16
+  #   oldest and 16 at random (all ~33,000 would be as many requests), 0 if one has none;
+  # - checked: when this ran. Any error leaves the file as it was: its "checked" ages, which Zabbix reports too.
+  statusFile = "/var/lib/kopia-status/status.json";
+  kopiaStatus = pkgs.writeShellApplication {
+    name = "kopia-status";
+    runtimeInputs = [
+      kopia
+      pkgs.awscli2
+      pkgs.coreutils
+      pkgs.jq
+    ];
+    text = ''
+      set -a
+      # shellcheck disable=SC1091 # The credentials, at runtime (sops-nix): Hetzner's S3 key for aws
+      . ${config.sops.secrets.kopia-env.path}
+      set +a
+      export AWS_EC2_METADATA_DISABLED=true
+
+      renewal="$(kopia maintenance info --json \
+        | jq -r '[.schedule.runs["extend-blob-retention-time"][]? | select(.success) | .end] | first // empty')"
+      renewal="$([ -n "$renewal" ] && date -d "$renewal" +%s || echo 0)"
+
+      blobs="$(kopia blob list --prefix=p --json)"
+      mapfile -t sample < <(
+        {
+          jq -r 'sort_by(.timestamp) | .[:16][] | .id' <<< "$blobs"
+          jq -r '.[].id' <<< "$blobs" | shuf -n 16
+        } | sort -u
+      )
+      [ "''${#sample[@]}" -gt 0 ] || { echo "kopia-status: no pack blob" >&2; exit 1; }
+
+      oldest=""
+      for id in "''${sample[@]}"; do
+        retain="$(aws s3api head-object --bucket ${bucket} --key "$id" --endpoint-url https://${endpoint} \
+          --region ${region} --query ObjectLockRetainUntilDate --output text)"
+        case "$retain" in
+          None | "") echo "kopia-status: $id has no lock" >&2; epoch=0 ;;
+          *) epoch="$(date -d "$retain" +%s)" ;;
+        esac
+        if [ -z "$oldest" ] || [ "$epoch" -lt "$oldest" ]; then oldest="$epoch"; fi
+      done
+
+      # shellcheck disable=SC2016 # $ARGS: jq's, not the shell's
+      jq -n --argjson checked "$(date +%s)" --argjson lastLockRenewal "$renewal" --argjson oldestLock "$oldest" \
+        --argjson sampled "''${#sample[@]}" '$ARGS.named' > ${statusFile}.new
+      chmod 644 ${statusFile}.new
+      mv ${statusFile}.new ${statusFile}
+      echo "kopia-status: last lock renewal $(date -d "@$renewal"), oldest lock $(date -d "@$oldest" +%F)" \
+        "(''${#sample[@]} blobs)"
+    '';
+  };
 
   # kopia as root with the repository's credentials: the jobs' and the admin's (sudo kopia ...) command
   kopia = pkgs.writeShellApplication {
@@ -140,6 +203,14 @@ in
           Persistent = true;
         };
       };
+      # After the maintenance and the reboot window
+      kopia-status = {
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+          OnCalendar = "07:00";
+          Persistent = true;
+        };
+      };
     };
 
   systemd.services.kopia-maintenance = {
@@ -151,4 +222,22 @@ in
       ExecStart = "${lib.getExe kopia} maintenance run --full";
     };
   };
+
+  systemd.services.kopia-status = {
+    description = "Kopia's lock renewals and oldest object lock, for Zabbix";
+    wants = [ "network-online.target" ];
+    after = [ "network-online.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = lib.getExe kopiaStatus;
+      StateDirectory = "kopia-status"; # 0755: the agent reads status.json
+      inherit (serviceConfig) CacheDirectory LogsDirectory; # Kopia's (its wrapper sets the paths)
+    };
+  };
+
+  # Its values for the agent (modules/nixos/server/zabbix-agent.nix): kopia.status[checked], [lastLockRenewal],
+  # [oldestLock] (Unix times). The file missing or unreadable: the item turns unsupported, and its data stops.
+  services.zabbixAgent.settings.UserParameter = [
+    "kopia.status[*],${lib.getExe pkgs.jq} -er '.$1' ${statusFile}"
+  ];
 }
