@@ -59,6 +59,8 @@
 
   # Zabbix's passive checks: inside the cluster, from the server's pod address (unmasqueraded), not its node's
   services.zabbixAgent.passiveSources = [ (import ../helios/lan.nix).clusterPods ];
+  # Its interface in Zabbix: a stable name, the Service in front of the VM's pod, whose address changes at each restart. Sent at each autoregistration (each agent start), which updates the host's default interface: without it, the connection's address, the pod's new one.
+  services.zabbixAgent.settings.HostInterface = "zabbix-agent.file.svc.cluster.local";
 
   # BIOS boot with GRUB on /dev/vda (kubevirt.nix), not EFI/systemd-boot
   boot.loader.systemd-boot.enable = lib.mkForce false;
