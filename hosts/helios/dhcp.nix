@@ -9,6 +9,11 @@ in
 {
   services.kea.dhcp4 = {
     enable = true;
+    # Kea 3.2 (NixOS 26.11) refuses an HTTP control channel without authentication or TLS ("Unsecured HTTP control
+    # channel"): DHCP was down after the upgrade (2026-11-29). -X relaxes its security checks (all of them, its path
+    # restrictions too): the socket below is on 127.0.0.1 only, as before. TODO: HTTP Basic authentication instead
+    # (password from sops, also given to Stork's agent), then drop -X.
+    extraArgs = [ "-X" ];
     settings = {
       interfaces-config = {
         interfaces = [ "br0/${lan.router}" ];
