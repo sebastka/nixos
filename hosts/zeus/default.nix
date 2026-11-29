@@ -87,10 +87,8 @@
   # than native for what has to be compiled. Also sets nix.settings.extra-platforms.
   boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
 
-  # systemd-based initrd: unit-based stage 1, enables TPM2 LUKS unlock via systemd-cryptenroll.
-  boot.initrd.systemd.enable = true;
+  # The initrd unlocks LUKS with the TPM (systemd-cryptenroll)
   boot.initrd.systemd.tpm2.enable = true;
-  boot.initrd.verbose = false; # Less initrd chatter around the LUKS prompt
   boot.consoleLogLevel = 3;
 
   # US HHKB (Happy Hacking Keyboard): Control and the Fn layer are in the keyboard itself, nothing to remap.

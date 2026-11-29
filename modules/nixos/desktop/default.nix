@@ -66,12 +66,6 @@ in
     # ../../home/programs/zed
   ];
 
-  # TEMPORARY: Deno from unstable (cached there), for yt-dlp (Haruna's, modules/nixos/plasma). nixos-26.05's Deno
-  # 2.9.8 fails to build (rusty-v8: gn's "Assignment had no effect", nixpkgs#594759), so cache.nixos.org lacks it, and
-  # the desktops would compile V8 for nothing. Fixed by nixpkgs#594454 (in release-26.05): remove this once it's in
-  # nixos-26.05 (https://nixpk.gs/pr-tracker.html?pr=594454) and flake.lock has it.
-  nixpkgs.overlays = [ (final: prev: { inherit (pkgs-unstable) deno; }) ];
-
   # Norwegian keyboard by default, as the console (modules/nixos/common)
   services.xserver.xkb.layout = lib.mkDefault "no";
 

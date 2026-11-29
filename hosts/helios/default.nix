@@ -69,11 +69,8 @@
     configurationLimit = 5; # As systemd-boot's (modules/nixos/common)
   };
 
-  # systemd-based initrd: unit-based stage 1, as on the other hosts. Without its TPM support: helios has no TPM, nor
-  # LUKS (./disko.nix).
-  boot.initrd.systemd.enable = true;
+  # The initrd without its TPM support: helios has no TPM, nor LUKS (./disko.nix).
   boot.initrd.systemd.tpm2.enable = false;
-  boot.initrd.verbose = false;
   boot.consoleLogLevel = 3;
 
   # The hardware watchdog (iTCO_wdt, the chipset's): systemd pings it every 15 s, so a hung router reboots by itself

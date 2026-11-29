@@ -16,9 +16,7 @@
   networking.hostName = "geras";
   desktop.laptop.enable = true; # modules/nixos/desktop/laptop.nix
 
-  # systemd-based initrd: unit-based stage 1, enables TPM2/FIDO2 LUKS unlock via systemd-cryptenroll.
-  boot.initrd.systemd.enable = true;
-  boot.initrd.verbose = false; # Less initrd chatter around the LUKS prompt
+  # The initrd (systemd's, the only one since NixOS 26.11) unlocks LUKS with TPM2/FIDO2 (systemd-cryptenroll).
   boot.consoleLogLevel = 3; # Hide kernel errors like i915's lspcon probe; critical messages still show
 
   # NVIDIA GTX 1650 dGPU: unused, powered off by the kernel's runtime PM (see the udev rule below),

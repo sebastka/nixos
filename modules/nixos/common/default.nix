@@ -94,6 +94,7 @@
 
   networking.domain = "home.karlsen.fr";
   networking.nftables.enable = true;
+  networking.firewall.checkReversePath = lib.mkDefault "strict";
 
   programs.zsh.enable = true;
 

@@ -45,14 +45,8 @@
 
   # systemd-boot on the ESP made by the Asahi installer (loaded by m1n1 and U-Boot). EFI variables can't be set.
   boot.loader.efi.canTouchEfiVariables = lib.mkForce false;
-  # The ESP is only 500 MB, and holds the kernels and initrds too
-  boot.loader.systemd-boot.configurationLimit = lib.mkForce 3;
-
-  # systemd-based initrd: unit-based stage 1, enables FIDO2 LUKS unlock via systemd-cryptenroll.
-  # The internal keyboard works in it (spi-hid-apple, from the Apple Silicon support module).
-  boot.initrd.systemd.enable = true;
-  boot.initrd.verbose = false; # Less initrd chatter around the LUKS prompt
-  boot.consoleLogLevel = 3;
+  boot.loader.systemd-boot.configurationLimit = lib.mkForce 3; # The ESP is only 500 MB, and holds the kernels and initrds too
+  boot.consoleLogLevel = 3; # The initrd (systemd's, the only one since NixOS 26.11) unlocks LUKS with FIDO2 (systemd-cryptenroll). The internal keyboard works in it (spi-hid-apple, from the Apple Silicon support module).
 
   hardware.asahi.enable = true;
 
@@ -64,9 +58,6 @@
     maxRecvKbps = 20000;
     maxSendKbps = 20000;
   };
-
-  # nixos-apple-silicon tracks nixos-unstable: its video decoder firmware is not in nixos-26.05 yet
-  nixpkgs.overlays = [ (final: prev: { inherit (pkgs-unstable) avd-fw; }) ];
 
   # Peripheral firmware (Wi-Fi, Bluetooth, webcam...), extracted from macOS by the Asahi installer into
   # vendorfw/firmware.cpio on the ESP. A flake can't read /boot, and the file can't be in this public repository:
