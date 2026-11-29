@@ -57,7 +57,10 @@ echo "${tag}: downloading ${closure}"
 curl -fsSL --retry 3 -o "${dir}/${closure}" "${base}/${closure}"
 curl -fsSL --retry 3 -o "${dir}/SHA256SUMS" "${base}/SHA256SUMS"
 (cd "${dir}" && sha256sum --check --ignore-missing --strict SHA256SUMS)
-gh attestation verify "${dir}/${closure}" --repo "${repo}"
+# Built by its release candidate workflow, from our commit (not just anything in its repository). Silent when it
+# succeeds outside a terminal; its exit status decides.
+gh attestation verify "${dir}/${closure}" --repo "${repo}" \
+    --signer-workflow "${repo}/.github/workflows/rc.yaml" --source-digest "${rev}"
 
 # Single-user Nix (our runners): the store is the user's. A daemon's (GitHub's runners): as root, so trusted.
 import=(nix-store --import)
