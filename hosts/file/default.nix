@@ -16,7 +16,7 @@
 # 3. Build the image, with the host's age key and that state in /persist (so sops-nix installs its secrets, the SSH
 #    host key among them, from the first boot):
 #      nix build .#nixosConfigurations.file.config.system.build.diskoImagesScript
-#      mkdir state && tar -C state -xf state.tar
+#      mkdir state && tar -C state -xpf state.tar    # -p: the files' modes, whatever the umask (machine-id: 0444)
 #      sops decrypt --extract '["age_key"]' <repo>/secrets/file-age-key.sops.yaml > age.key
 #      <repo>/result --post-format-files age.key /persist/var/lib/sops-nix/key.txt \
 #        $(for p in etc/machine-id var/lib/nixos var/lib/nfs var/lib/kopia var/log; do echo --post-format-files state/$p /persist/$p; done)
@@ -27,7 +27,10 @@
 #        --uploadproxy-url=https://127.0.0.1:18443 --insecure
 #      shred -u file.qcow2
 # 5. Check: `ssh file.home.karlsen.fr` passes the pinned host key check (./ssh/ssh_host_mldsa44_ed25519_key.pub). Then
-#    sebastian's home: ssh file.home.karlsen.fr 'tar -C ~ -xf -' < home.tar && shred -u home.tar
+#    sebastian's home, without replacing Home Manager's files:
+#      ssh file.home.karlsen.fr 'tar -C ~ --skip-old-files -xf -' < home.tar && shred -u home.tar
+#    and journald's ACLs on the former journal (the image's copy has none), so wheel reads it without sudo:
+#      ssh -t file.home.karlsen.fr 'sudo setfacl -R -m g:wheel:rX,g:adm:rX /var/log/journal'
 # Rolling back to the former disk (DataVolume file-root, BIOS boot), while it's kept: the VirtualMachine's volume back
 # to it, without the firmware line, and this repo at the commit before this layout; then virtctl restart file -n file.
 # A new data disk only (not the 9100 PRO's): mkfs.btrfs -L samsung_storage /dev/nvme0n1, and the shares' directories.
