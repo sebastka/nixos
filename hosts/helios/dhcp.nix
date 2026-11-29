@@ -1,4 +1,4 @@
-{ config, lib, ... }:
+{ lib, ... }:
 
 # DHCPv4 on the LAN (Kea), from the former Ansible role (templates/etc/kea/kea-dhcp4.conf). DHCPv6 and DDNS stay off.
 # Reservations come from ./lan.nix.
@@ -17,26 +17,6 @@ in
         service-sockets-max-retries = 30;
         service-sockets-retry-wait-time = 2000;
       };
-
-      # Kea's API (Stork's agent: ./stork.nix, scripts), local only. Kea 3's own HTTP socket, instead of the control
-      # agent (deprecated) in front of a unix socket: one Stork's agent can't use anyway, in /run/kea (Kea's dynamic
-      # user only), which it also looks for under Kea's install prefix (the Nix store).
-      # Basic authentication: Kea refuses an HTTP socket without it (or TLS), and credentials in clear text here. One
-      # file, "user:password". Stork's agent reads them through this configuration (the first user starting with
-      # "stork").
-      control-sockets = [
-        {
-          socket-type = "http";
-          socket-address = "127.0.0.1";
-          socket-port = 8001;
-          authentication = {
-            type = "basic";
-            realm = "kea-dhcp4";
-            directory = dirOf config.sops.templates.kea-api-credentials.path;
-            clients = [ { password-file = baseNameOf config.sops.templates.kea-api-credentials.path; } ];
-          };
-        }
-      ];
 
       lease-database = {
         type = "memfile";
@@ -140,14 +120,4 @@ in
       ddns-override-client-update = true;
     };
   };
-
-  # The API's credentials, readable by Kea and Stork's agent (./stork.nix), both dynamic users: through this group
-  users.groups.kea-api = { };
-  sops.secrets.kea-stork-api-password.sopsFile = ../../secrets/helios.sops.yaml;
-  sops.templates.kea-api-credentials = {
-    content = "stork-api:${config.sops.placeholder.kea-stork-api-password}";
-    group = "kea-api";
-    mode = "0440";
-  };
-  systemd.services.kea-dhcp4-server.serviceConfig.SupplementaryGroups = [ "kea-api" ];
 }
