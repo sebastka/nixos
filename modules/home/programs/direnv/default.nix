@@ -1,4 +1,9 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   cfg = config.programs.direnv;
@@ -41,6 +46,25 @@ in
     programs.direnv = {
       enable = true;
       nix-direnv.enable = true;
+      # With upstream's unreleased fix: a cached load touches the watched .direnv/flake-profile-*.rc, so every other
+      # shell (and VS Code's direnv) in the directory reloads, in turn. nixpkgs' package on the patched source, since
+      # resholve builds from its src.
+      nix-direnv.package = pkgs.callPackage "${pkgs.path}/pkgs/by-name/ni/nix-direnv/package.nix" {
+        fetchFromGitHub =
+          args:
+          pkgs.applyPatches {
+            name = "nix-direnv-source";
+            src = pkgs.fetchFromGitHub args;
+            patches = [
+              (pkgs.fetchpatch {
+                name = "nix-direnv-dont-refresh-gcroots.patch"; # https://github.com/nix-community/nix-direnv/pull/790
+                url = "https://github.com/nix-community/nix-direnv/commit/8c7ebb294d997bc1720ddf3f7ee9ed27c290a0e6.patch";
+                includes = [ "direnvrc" ];
+                hash = "sha256-nhIKPK3Mw6y3Ef5c0M51Pm1IAyeWPm1qeA++UXUfbY4=";
+              })
+            ];
+          };
+      };
       # Before each .envrc: the next .envrc above it, if any (e.g. ~/Dev/Work/.envrc for every work project), so
       # projects get it without committing source_up. The project's own .envrc runs after, and can override it.
       stdlib = ''
