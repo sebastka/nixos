@@ -53,17 +53,22 @@
     # "verified-fetches"        # Verify GPG signatures on commits fetched via fetchGit
   ];
 
+  # Daily garbage collection, keeping 7 days of generations (and the one active 7 days ago, to roll back to): nightly
+  # upgrades on servers made the former 30 days ~30 generations, 9.4 GB live on file's 16 GB system disk (2026-11-29)
   nix.gc = {
     automatic = true;
-    dates = "weekly";
-    options = "--delete-older-than 30d";
+    dates = "daily";
+    options = "--delete-older-than 7d";
   };
-  # Identical files in the store hard-linked into one, weekly: not as each path is added (auto-optimise-store, on
-  # servers only: modules/nixos/server), which slows every build and download
-  nix.optimise = {
-    automatic = true;
-    dates = [ "weekly" ]; # As nix.gc (by default: daily)
-  };
+  # Between collections, Nix frees space itself while building or downloading: below 1 GiB free, it collects garbage
+  # (dead paths only, not generations) until 3 GiB are free
+  nix.settings.min-free = 1024 * 1024 * 1024;
+  nix.settings.max-free = 3 * 1024 * 1024 * 1024;
+
+  # Identical files in the store as one inode, hard-linked as each path is added (most of the store, from one update
+  # to the next). It makes builds and downloads a little slower. Instead of a scheduled scan (nix.optimise), which then
+  # finds nothing; a store from before it: `sudo nix-store --optimise` once.
+  nix.settings.auto-optimise-store = true;
 
   boot.kernelPackages = lib.mkOverride 1001 pkgs.linuxPackages_latest; # Below mkDefault, so hardware modules (RPi, Asahi) pick their own kernel
   boot.tmp.useTmpfs = true;
