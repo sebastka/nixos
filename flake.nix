@@ -24,7 +24,8 @@
       inputs.home-manager.follows = "home-manager";
     };
     disko = {
-      url = "github:nix-community/disko/latest";
+      # master: its image builder (hosts/file) needs a fix for NixOS 26.11's vmTools that no release has yet
+      url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     lanzaboote = {
@@ -166,6 +167,8 @@
             self
             home-manager
             sops-nix
+            disko
+            impermanence
             ;
           pkgs-unstable = mkPkgsUnstable "x86_64-linux";
         };

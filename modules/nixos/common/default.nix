@@ -77,7 +77,7 @@
   boot.tmp.useTmpfs = true;
   boot.loader.systemd-boot.enable = true;
   boot.loader.systemd-boot.configurationLimit = 5;
-  boot.loader.efi.canTouchEfiVariables = true;
+  boot.loader.efi.canTouchEfiVariables = lib.mkDefault true; # Not on a VM without persistent EFI variables (file)
 
   time.timeZone = "Europe/Oslo";
 
