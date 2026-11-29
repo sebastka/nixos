@@ -57,10 +57,12 @@ echo "${tag}: downloading ${closure}"
 curl -fsSL --retry 3 -o "${dir}/${closure}" "${base}/${closure}"
 curl -fsSL --retry 3 -o "${dir}/SHA256SUMS" "${base}/SHA256SUMS"
 (cd "${dir}" && sha256sum --check --ignore-missing --strict SHA256SUMS)
-# Built by its release candidate workflow, from our commit (not just anything in its repository). Silent when it
+# Built by its own workflows, on master, from our commit, on GitHub's runners (not just anything in its repository):
+# CI's Nix jobs since 2026-11-29 (ci.yaml, which builds them; rc.yaml only publishes), rc.yaml before. Silent when it
 # succeeds outside a terminal; its exit status decides.
 gh attestation verify "${dir}/${closure}" --repo "${repo}" \
-    --signer-workflow "${repo}/.github/workflows/rc.yaml" --source-digest "${rev}"
+    --cert-identity-regex "^https://github\.com/${repo}/\.github/workflows/(ci|rc)\.yaml@refs/heads/master$" \
+    --source-ref refs/heads/master --source-digest "${rev}" --deny-self-hosted-runners
 
 # Single-user Nix (our runners): the store is the user's. A daemon's (GitHub's runners): as root, so trusted.
 import=(nix-store --import)
