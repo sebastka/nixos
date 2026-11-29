@@ -44,11 +44,38 @@
         # (publickey-hostbound): an SSH certificate (*.home.karlsen.fr) is too large. 2.5 sends it in chunks.
         # Back to pkgs.gnupg once nixpkgs ships 2.5 (with FreePG's patches).
         programs.gpg.package = pkgs.callPackage ../../../pkgs/gnupg-freepg { };
-        # GnuPG 2.5 renamed the agent's --supervised (systemd socket activation) to --deprecated-supervised, before
-        # removing it: home-manager still passes --supervised, which 2.5 refuses ("invalid option"), so the agent never
-        # started and its sockets failed (2026-11-29). Back to home-manager's command with pkgs.gnupg (above).
-        systemd.user.services.gpg-agent.Service.ExecStart =
-          lib.mkForce "${config.programs.gpg.package}/bin/gpg-agent --deprecated-supervised";
+
+        # The agent as a plain service started at login, which creates its own sockets (at the paths above), not
+        # socket-activated by systemd: GnuPG 2.5 deprecated that (--supervised, now --deprecated-supervised, to be
+        # removed). home-manager still passes --supervised, which 2.5 refuses: no agent (2026-11-29). Its socket units
+        # stay defined but are never started, and the service stops any still running (they'd hold its sockets).
+        # --daemon forks even with --no-detach: Type=forking, systemd then follows the agent itself. With the graphical
+        # session, not at login: pinentry (for SSH) needs its display (WAYLAND_DISPLAY), which Plasma passes to systemd
+        # only then. gpg also starts an agent itself when none answers (e.g. gpg-email-key, modules/home/programs/gpg,
+        # earlier at login): stopped first, the service's own takes over (no PIN cached yet).
+        systemd.user.services.gpg-agent = {
+          Unit = {
+            Requires = lib.mkForce [ ];
+            RefuseManualStart = lib.mkForce false;
+            After = lib.mkForce [ "graphical-session.target" ];
+            PartOf = [ "graphical-session.target" ];
+            Conflicts = [
+              "gpg-agent.socket"
+              "gpg-agent-ssh.socket"
+            ];
+          };
+          Service = {
+            Type = "forking";
+            ExecStartPre = "-${config.programs.gpg.package}/bin/gpgconf --kill gpg-agent";
+            ExecStart = lib.mkForce "${config.programs.gpg.package}/bin/gpg-agent --daemon";
+            ExecStop = "${config.programs.gpg.package}/bin/gpgconf --kill gpg-agent";
+          };
+          Install.WantedBy = [ "graphical-session.target" ];
+        };
+        systemd.user.sockets.gpg-agent.Install.WantedBy = lib.mkForce [ ];
+        systemd.user.sockets.gpg-agent-ssh.Install.WantedBy = lib.mkForce [ ];
+        # What needs an SSH agent waits for the service, not the socket unit
+        sshAuthSock.systemd.socketProviderUnit = lib.mkForce "gpg-agent.service";
 
         # For the whole session (graphical apps too), not only interactive shells (enableSshSupport)
         home.sessionVariablesExtra = ''
