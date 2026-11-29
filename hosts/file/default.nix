@@ -62,6 +62,15 @@
   # Its interface in Zabbix: a stable name, the Service in front of the VM's pod, whose address changes at each restart. Sent at each autoregistration (each agent start), which updates the host's default interface: without it, the connection's address, the pod's new one.
   services.zabbixAgent.settings.HostInterface = "zabbix-agent.file.svc.cluster.local";
 
+  # Its system disk is slow at small synced writes (a replicated Longhorn volume: ~5 ms per sync, 2026-11-29), and
+  # installing store paths is mostly that. With 16 substitutions at once, Nix stopped reading its downloads while
+  # writing, until curl gave up ("Timeout was reached", 5 retries each): fewer at once, each one flowing, and more time
+  # before a download counts as stalled
+  nix.settings = {
+    max-substitution-jobs = 4; # 16 by default
+    stalled-download-timeout = 900; # Seconds, 300 by default
+  };
+
   # BIOS boot with GRUB on /dev/vda (kubevirt.nix), not EFI/systemd-boot
   boot.loader.systemd-boot.enable = lib.mkForce false;
   boot.loader.efi.canTouchEfiVariables = lib.mkForce false;
