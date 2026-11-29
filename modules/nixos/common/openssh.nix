@@ -38,6 +38,16 @@ let
   hostSecrets = ../../../secrets + "/${config.networking.hostName}.sops.yaml";
 in
 {
+  # Our hosts, as clients, use each other's hybrid key first: OpenSSH chooses the host key type from its own list, which
+  # puts ssh-ed25519 before ssh-mldsa44-ed25519 (20th), so the hybrid keys went unused although known. ^: moved to the
+  # front, the rest of the default list kept (hosts without one, Ed25519). Their sshd still offers both keys, for other
+  # clients (phones, Paramiko/Ansible): hybrid only, later, step by step.
+  programs.ssh.hosts."${lib.concatStringsSep " " (lib.attrNames publicHostKeys)} *.home.karlsen.fr" =
+    {
+      order = 100;
+      HostKeyAlgorithms = "^ssh-mldsa44-ed25519-cert,ssh-mldsa44-ed25519";
+    };
+
   programs.ssh.knownHosts = lib.concatMapAttrs (
     host: keys:
     lib.listToAttrs (
