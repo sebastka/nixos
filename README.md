@@ -42,9 +42,9 @@ modules/home/          home-manager modules: zsh, starship, git, gpg, ssh, neovi
                        VS Code, Dolphin; Zed, currently disabled)
 users/<user>/          User account; home.nix (every host: identities in keys/ and ssh/, git, GnuPG, scripts),
                        desktop.nix, work.nix and tern.nix (desktops), assets/ (config files)
-pkgs/                  Packages built from upstream release binaries (both architectures), updated nightly;
-                       from source, updated by hand: gnupg-freepg (GnuPG 2.5 with FreePG's patches), kwi (KDE's
-                       new terminal) and libghostty-vt (its terminal library)
+pkgs/                  Packages not in nixpkgs, or newer than it, updated nightly: mostly upstream release
+                       binaries (both architectures); from source: gnupg-freepg (GnuPG 2.5 with FreePG's patches),
+                       kwi (KDE's new terminal) and libghostty-vt (its terminal library)
 secrets/               sops-encrypted secrets (see Secrets)
 bin/                   install-host, build, update, update-pkgs, keyring-export and keyring-import (in the PATH with
                        direnv: .envrc)
@@ -68,7 +68,7 @@ The repository includes a development shell with the tools to work on it (`sops`
   once reachable (`--build-host`, `--target-host`, sudo's password asked once). It never writes `flake.lock`
   (`--no-update-lock-file`).
 - **`bin/update`** runs `nix flake update`, `bin/update-pkgs` (latest release and hashes of each
-  package in `pkgs/`, plus `vendorHash` for the PHP ones), and prints a Markdown summary. Locally on `master`, it pulls `origin/master` first.
+  package in `pkgs/`, plus `vendorHash` and `cargoHash` for those built from source; gnupg-freepg follows FreePG's tags, with their patch list), and prints a Markdown summary. Locally on `master`, it pulls `origin/master` first.
 - **`nix flake check`** builds `pkgs/` for the current system. It doesn't fully evaluate the NixOS configurations, so
   CI also evaluates each host's `config.system.build.toplevel.drvPath`:
 

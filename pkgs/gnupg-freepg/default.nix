@@ -4,10 +4,10 @@
 # not GnuPG's LibrePGP), and 2.5's agent signs on smartcards in SETDATA --append chunks: 2.4 refuses more than ~476
 # bytes, too little for SSH with a certificate (modules/nixos/desktop/gnupg.nix).
 #
-# The version follows FreePG's tags (https://gitlab.com/freepg/gnupg/-/tags, source-<version>-freepg), not upstream's,
-# so not bin/update-pkgs: upstream's newer releases are left out until FreePG tags them. 2.5.21 lacks 2.5.22-2.5.23's
-# security fixes (gpgsm printf with --debug x509, dirmngr and scdaemon out-of-bounds), accepted until FreePG's next tag
-# (FreePG's 2.5.21 patches don't apply to 2.5.24). To update: version, both hashes, and check that the patches apply.
+# The version follows FreePG's tags (https://gitlab.com/freepg/gnupg/-/tags, source-<version>-freepg), not upstream's:
+# updated nightly by bin/update-pkgs, with the series' patch list. Upstream's newer releases wait for FreePG's tags. As
+# of 2.5.21 (2026-11-29): it lacks 2.5.22-2.5.23's security fixes (gpgsm printf with --debug x509, dirmngr and scdaemon
+# out-of-bounds), accepted until FreePG's next tag (its 2.5.21 patches don't apply to 2.5.24).
 # nixpkgs' own patches are replaced too: static.patch (static builds only) and fix-libusb-include-path.patch (in
 # postPatch, below).
 {
@@ -75,7 +75,7 @@ gnupg.overrideAttrs (old: {
   nativeBuildInputs = old.nativeBuildInputs ++ [ autoreconfHook ];
 
   postPatch = ''
-    # Regenerated outside upstream's git checkout, configure would make it a beta ("2.5.21-unknown", a development
+    # Regenerated outside upstream's git checkout, configure would make it a beta ("<version>-unknown", a development
     # version, as gpg --version says): autogen.sh --find-version reports the release instead
     substituteInPlace autogen.sh \
       --replace-fail $'      beta=yes\n      tmp="-unknown"' $'      beta=no\n      tmp=""'

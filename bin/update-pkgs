@@ -8,7 +8,8 @@ cd "$(dirname "$0")/.." # Repo root
 
 nix="nix --extra-experimental-features nix-command --extra-experimental-features flakes"
 
-# Package directory, upstream Git repository (owner/name on GitHub, or host/owner/name elsewhere), tag prefix
+# Package directory, upstream Git repository (owner/name on GitHub, or host/owner/name elsewhere), tag prefix, and tag
+# suffix if any (gnupg-freepg: FreePG's patch series, source-<version>-freepg)
 packages=(
     "ansible-lint   ansible/ansible-lint        v"
     "argocd         argoproj/argo-cd            v"
@@ -18,9 +19,12 @@ packages=(
     "cilium-cli     cilium/cilium-cli           v"
     "domeneshop-cli sebastka/domeneshop-sdk     v"
     "eurooffice-desktopeditors Euro-Office/DesktopEditors v"
+    "gnupg-freepg   gitlab.com/freepg/gnupg     source- -freepg"
     "helm           helm/helm                   v"
     "kube-capacity  robscott/kube-capacity      v"
     "kubeseal       bitnami-labs/sealed-secrets v"
+    "kwi            invent.kde.org/utilities/kwi v"
+    "libghostty-vt  ghostty-org/ghostty         vt-"
     "longhorn-cli   longhorn/cli                v"
     "mailcore-cli   Fjordmail/mailcore-cli      v"
     "stripe-cli     stripe/stripe-cli           v"
@@ -40,12 +44,12 @@ repo_url() {
     fi
 }
 
-# Latest stable (X.Y.Z, or X.Y as Fractal's; no pre-release) tag of a repository, without its prefix.
+# Latest stable (X.Y.Z, or X.Y as Fractal's; no pre-release) tag of a repository, without its prefix and suffix.
 latest_version() {
-    local repo="$1" prefix="$2"
+    local repo="$1" prefix="$2" suffix="${3:-}"
     [ "${prefix}" = "-" ] && prefix=""
     git ls-remote --tags --refs "$(repo_url "${repo}").git" \
-        | sed -n "s|.*refs/tags/${prefix}\([0-9]\+\.[0-9]\+\(\.[0-9]\+\)\?\)$|\1|p" \
+        | sed -n "s|.*refs/tags/${prefix}\([0-9]\+\.[0-9]\+\(\.[0-9]\+\)\?\)${suffix}$|\1|p" \
         | sort -V | tail -n 1
 }
 
@@ -55,25 +59,37 @@ src_url() {
     ${nix} eval --raw ".#packages.${system}.${pkg}.src.url"
 }
 
-# Hash the build of a package reports for its first fixed-output derivation with an empty hash.
+# Hash the build of a package reports for its fixed-output derivation with an empty hash: the one whose "specified:"
+# hash is the empty one (sha256-AAA...=), not another one's (--keep-going: all of them report). Fails if none does.
 build_hash_mismatch() {
     local pkg="$1" log hash
-    log="$(${nix} build --no-link ".#${pkg}" 2>&1 || true)"
-    hash="$(sed -n 's|.*got: *\(sha256-[A-Za-z0-9+/=]*\).*|\1|p' <<< "${log}" | head -n 1)"
+    log="$(${nix} build --no-link --keep-going ".#${pkg}" 2>&1 || true)"
+    hash="$(awk '/specified: *sha256-A{43}=/ { empty = 1; next }
+                 empty && /got:/ { sub(/.*got: */, ""); print; exit }
+                 { empty = 0 }' <<< "${log}")"
     if [ -z "${hash}" ]; then
         echo "${pkg}: no hash mismatch reported by the build" >&2
         echo "${log}" >&2
-        exit 1
+        return 1
     fi
     echo "${hash}"
 }
 
+# FreePG's patch series for a version (gnupg-freepg): the .patch files of its tag's master-freepg/, but its GitLab CI
+# one, as the package's list lines
+freepg_patches() {
+    local version="$1"
+    curl -fsSL "https://gitlab.com/api/v4/projects/freepg%2Fgnupg/repository/tree?path=master-freepg&ref=source-${version}-freepg&per_page=100" \
+        | jq -r '.[].name | select(endswith(".patch")) | select(startswith("0001-Add-gitlab-build-toolchain") | not)' \
+        | sort | sed 's|.*|    "&"|'
+}
+
 for entry in "${packages[@]}"; do
-    read -r pkg repo prefix <<< "${entry}"
+    read -r pkg repo prefix suffix <<< "${entry}"
     file="pkgs/${pkg}/default.nix"
 
     current="$(sed -n 's|^ *version = "\(.*\)";|\1|p' "${file}")"
-    latest="$(latest_version "${repo}" "${prefix}")"
+    latest="$(latest_version "${repo}" "${prefix}" "${suffix:-}")"
     if [ -z "${latest}" ]; then
         echo "${pkg}: no release found in ${repo}" >&2
         exit 1
@@ -103,14 +119,37 @@ for entry in "${packages[@]}"; do
         sed -i -E "/^ *${system} *= *\{ *$/,/^ *\};/ s|^( *hash = \")[^\"]*(\";)|\1${hash}\2|" "${file}"
     done
 
-    # Built from source (no per-system entries): emptied, each hash is reported by the build (source first, then
-    # dependencies)
+    # gnupg-freepg: the new version's patch series replaces the list (FreePG adds and drops patches between versions)
+    if [ "${pkg}" = gnupg-freepg ]; then
+        if ! patches="$(freepg_patches "${latest}")" || [ -z "${patches}" ]; then
+            echo "${pkg}: no FreePG patches found for ${latest}: skipped" >&2
+            printf '%s\n' "${original}" > "${file}"
+            continue
+        fi
+        awk -v patches="${patches}" '
+            /freepgPatches = map/ { print; print patches; skip = 1; next }
+            skip && /^ *\];/ { skip = 0 }
+            !skip { print }' "${file}" > "${file}.new"
+        mv "${file}.new" "${file}"
+    fi
+
+    # Built from source (no per-system entries): each hash emptied in turn, and reported by the build. One at a time,
+    # every one of them: a fixed-output path depends on its hash only, so a stale one would reuse the old version's
+    # output (e.g. libghostty-vt's dependencies) without fetching anything. Any failure: skipped, unchanged.
     if [ -z "${systems}" ]; then
-        for attr in hash vendorHash cargoHash; do
-            grep -qE "^ *${attr} = \"" "${file}" || continue
-            sed -i -E "s|^( *${attr} = \")[^\"]*(\";)|\1\2|" "${file}"
-            hash="$(build_hash_mismatch "${pkg}")"
-            sed -i -E "s|^( *${attr} = \")[^\"]*(\";)|\1${hash}\2|" "${file}"
+        # The fetchers' hashes first (the source's, and independent ones), then those computed from the source
+        lines="$(
+            grep -nE '^ *hash = "' "${file}" | cut -d: -f1 || true
+            grep -nE '^ *(vendorHash|cargoHash) = "' "${file}" | cut -d: -f1 || true
+        )"
+        for line in ${lines}; do
+            sed -i -E "${line} s|^( *[a-zA-Z]*[hH]ash = \")[^\"]*(\";)|\1\2|" "${file}"
+            if ! hash="$(build_hash_mismatch "${pkg}")"; then
+                echo "${pkg}: ${latest}: a hash couldn't be computed: skipped" >&2
+                printf '%s\n' "${original}" > "${file}"
+                continue 2
+            fi
+            sed -i -E "${line} s|^( *[a-zA-Z]*[hH]ash = \")(\";)|\1${hash}\2|" "${file}"
         done
     fi
 

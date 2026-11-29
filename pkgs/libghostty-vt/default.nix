@@ -1,11 +1,10 @@
-# libghostty-vt (Ghostty's terminal emulation library), the 1.0.1 release: nixpkgs' libghostty-vt is a pre-1.0 snapshot
+# libghostty-vt (Ghostty's terminal emulation library), its releases: nixpkgs' libghostty-vt is a pre-1.0 snapshot
 # (0.1.0-unstable), too old for Kwi (pkgs/kwi), which needs 1.0.1 or later. Built as Kwi's Flatpak does: Zig 0.17, the
 # release's tarball (it builds the library only, its version from its LIB_VERSION file), and its Zig dependencies from
 # upstream's -deps tarball (one directory per package hash: Zig's --system layout), instead of nixpkgs' generated
 # deps.nix. Remove with pkgs/kwi once nixpkgs ships Kwi.
 #
-# The version follows Kwi's needs (its CMakeLists.txt's find_package(Ghostty ...)), not upstream's releases, so not
-# bin/update-pkgs. To update: version and both hashes.
+# Updated nightly by bin/update-pkgs (the vt-<version> tags of Ghostty's repository).
 {
   lib,
   stdenv,

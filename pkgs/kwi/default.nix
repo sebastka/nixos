@@ -1,10 +1,10 @@
 # Kwi (https://invent.kde.org/utilities/kwi): KDE's new terminal emulator, GPU-rendered (Qt Quick), on Ghostty's
 # terminal library, not in nixpkgs yet. Its release tarball, built as nixpkgs builds KDE apps outside the KDE release
-# sets (as Haruna), on the system's Qt 6 and KDE Frameworks, with our libghostty-vt 1.0.1 (pkgs/libghostty-vt):
+# sets (as Haruna), on the system's Qt 6 and KDE Frameworks, with our libghostty-vt (pkgs/libghostty-vt):
 # nixpkgs' is too old. Also its KPart (an embeddable terminal for other KDE apps). Remove both once nixpkgs ships Kwi.
 #
-# Updated by hand (not bin/update-pkgs): a new Kwi may need a newer libghostty-vt (its CMakeLists.txt's
-# find_package(Ghostty ...)). To update: version and hash.
+# Updated nightly by bin/update-pkgs (both). A new Kwi may need a newer libghostty-vt than released (its
+# CMakeLists.txt's find_package(Ghostty ...)): its build then fails in CI until libghostty-vt catches up.
 {
   lib,
   stdenv,
