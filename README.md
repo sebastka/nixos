@@ -43,7 +43,8 @@ modules/home/          home-manager modules: zsh, starship, git, gpg, ssh, neovi
 users/<user>/          User account; home.nix (every host: identities in keys/ and ssh/, git, GnuPG, scripts),
                        desktop.nix, work.nix and tern.nix (desktops), assets/ (config files)
 pkgs/                  Packages built from upstream release binaries (both architectures), updated nightly;
-                       gnupg-freepg (GnuPG 2.5 with FreePG's patches) from source, updated by hand
+                       from source, updated by hand: gnupg-freepg (GnuPG 2.5 with FreePG's patches), kwi (KDE's
+                       new terminal) and libghostty-vt (its terminal library)
 secrets/               sops-encrypted secrets (see Secrets)
 bin/                   install-host, build, update, update-pkgs, keyring-export and keyring-import (in the PATH with
                        direnv: .envrc)

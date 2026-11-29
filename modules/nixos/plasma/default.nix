@@ -60,6 +60,7 @@
     pkgs.kdePackages.kate
     pkgs.haruna # KDE's video player (on mpv: FFmpeg's codecs, VA-API hardware decoding)
     pkgs.kdePackages.ktorrent # KDE's BitTorrent client
+    (pkgs.callPackage ../../../pkgs/kwi { }) # KDE's new terminal (GPU-rendered), next to Konsole: not in nixpkgs yet
   ];
 
   home-manager.sharedModules = [
