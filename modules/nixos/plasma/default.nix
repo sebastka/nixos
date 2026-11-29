@@ -65,6 +65,19 @@
 
   home-manager.sharedModules = [
     ../../home/programs/dolphin
+    # Kwi (above) with Konsole's look: its Breeze color scheme (dark gray #232627, Breeze's colors), one of the Konsole
+    # schemes it ships, instead of its default "system" (from the Plasma colors: black). Only this key, at each switch:
+    # Kwi writes the rest of ~/.config/kwiterminalrc itself (its settings dialog), so it can't be a read-only file.
+    (
+      { config, lib, ... }:
+      {
+        home.activation.kwiColorScheme = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+          run ${pkgs.kdePackages.kconfig}/bin/kwriteconfig6 \
+            --file ${lib.escapeShellArg "${config.xdg.configHome}/kwiterminalrc"} \
+            --group Appearance --key ColorScheme konsole:Breeze.colorscheme
+        '';
+      }
+    )
     # gpg-agent's PIN prompt (modules/nixos/desktop/gnupg.nix), Qt
     { services.gpg-agent.pinentry.package = pkgs.pinentry-qt; }
 
