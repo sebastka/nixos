@@ -53,7 +53,7 @@ bin/                   install-host, install-age-key, build, update, update-pkgs
 
 ## Usage
 
-The repository includes a development shell with the tools to work on it (`sops`, `ssh-to-age`, `sbctl`, `nixfmt`,
+The repository includes a development shell with the tools to work on it (`sops`, `age`, `sbctl`, `nixfmt`,
 `shellcheck`, `yamllint`), loaded automatically by direnv (`direnv allow` once), or with `nix develop`.
 
 | Task | Command | Changes the code |
@@ -179,7 +179,7 @@ Windows disks (980 PRO 500 GB with Windows' ESP, 980 PRO 2 TB) are never touched
 | `secrets/<host>-ssh-host-key.sops.yaml` | The host's SSH host key (also its age identity) | GnuPG key only |
 | `secrets/<host>-secure-boot.sops.yaml` | The host's Secure Boot keys (PK, KEK, db): geras, zeus (helios's is unused: legacy BIOS) | GnuPG key only |
 
-Recipients are defined in `.sops.yaml`. Hosts decrypt with two age keys while moving to post-quantum ones: the X25519 key derived from their Ed25519 SSH host key, and their own post-quantum key (ML-KEM-768 + X25519, `/var/lib/sops-nix/key.txt`), installed by `bin/install-host` or, on a running host, `bin/install-age-key <host>`. The host key and Secure Boot files are only used at install time, by `bin/install-host`, and the former also holds the host's post-quantum age key (`age_key`).
+Recipients are defined in `.sops.yaml`: the GnuPG key, and the hosts' age keys. Each host decrypts with its own post-quantum age key (ML-KEM-768 + X25519, `/var/lib/sops-nix/key.txt`), not derived from its SSH host key, installed by `bin/install-host` or, on a running host, `bin/install-age-key <host>`. The host key and Secure Boot files are only used at install time, by `bin/install-host`, and the former also holds the host's post-quantum age key (`age_key`).
 
 Plaintext copies follow the `secrets/.<name>.sops.yaml` naming (git-ignored), and encrypt to `secrets/<name>.sops.yaml`:
 
@@ -189,7 +189,7 @@ sops edit secrets/common.sops.yaml                                  # Or edit in
 for f in secrets/*.sops.yaml; do sops updatekeys "$f"; done         # After changing recipients
 ```
 
-**Adding a host:** generate its SSH host keys (Ed25519, and ML-DSA-44/Ed25519: `ssh-keygen -t mldsa44-ed25519`) and its post-quantum age key (`age-keygen -pq`), add `ssh-to-age < ssh_host_ed25519_key.pub` and the age key's public key as recipients in `.sops.yaml`, run `sops updatekeys`, store the Ed25519 key (`ssh_host_ed25519_key`) and the age key (`age_key`) in `secrets/<host>-ssh-host-key.sops.yaml`, the hybrid key in `secrets/<host>.sops.yaml` (`ssh_host_mldsa44_ed25519_key`), and both public keys in `modules/nixos/common/openssh.nix` (`publicHostKeys`).
+**Adding a host:** generate its SSH host keys (Ed25519, and ML-DSA-44/Ed25519: `ssh-keygen -t mldsa44-ed25519`) and its post-quantum age key (`age-keygen -pq`), add the age key's public key (`age-keygen -y`) as its recipient in `.sops.yaml`, run `sops updatekeys`, store the Ed25519 key (`ssh_host_ed25519_key`) and the age key (`age_key`) in `secrets/<host>-ssh-host-key.sops.yaml`, the hybrid key in `secrets/<host>.sops.yaml` (`ssh_host_mldsa44_ed25519_key`), and both public keys in `modules/nixos/common/openssh.nix` (`publicHostKeys`).
 
 ## Yubikeys
 

@@ -3,10 +3,10 @@
 let
   # Every host's host keys, trusted on every host (programs.ssh.knownHosts, below), for its short name and its FQDN:
   # - Ed25519: pre-generated, installed by hand or bin/install-host (backed up in secrets/<host>-ssh-host-key.sops.yaml,
-  #   PGP only): the host's sops key derives from it (sops.age.sshKeyPaths, ./default.nix), so sops can't install it;
+  #   PGP only). No longer tied to sops (each host has its own age key: ./default.nix);
   # - ML-DSA-44/Ed25519 (hybrid post-quantum, NixOS 26.11's new default): installed by sops-nix from the host's own
-  #   secrets (secrets/<host>.sops.yaml, ssh_host_mldsa44_ed25519_key). Clients pick the best one they support:
-  #   OpenSSH with ML-DSA (10.6 here) the hybrid one, older ones (and Paramiko) Ed25519.
+  #   secrets (secrets/<host>.sops.yaml, ssh_host_mldsa44_ed25519_key). Our hosts prefer it (programs.ssh.hosts,
+  #   below); other clients choose from their own list (OpenSSH puts Ed25519 first, Paramiko has no ML-DSA).
   publicHostKeys = {
     geras = [
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN5F4tGsBn04q+EMOlVyawiG+bn5+hL83bv6aOXfdsxf"

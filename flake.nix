@@ -91,7 +91,7 @@
           default = pkgs.mkShell {
             packages = with pkgs; [
               sops # Secrets (secrets/*.sops.yaml)
-              ssh-to-age # Host SSH key -> age recipient (.sops.yaml)
+              age # Hosts' age keys: age-keygen -pq (.sops.yaml, bin/install-age-key)
               sbctl # Secure Boot keys (secrets/*-secure-boot.sops.yaml)
               nixfmt
               shellcheck
