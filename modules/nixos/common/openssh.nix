@@ -66,10 +66,4 @@ in
     sopsFile = hostSecrets;
     path = mldsa44Key;
   };
-
-  # Ed25519 host key files, unused by sshd: deleted
-  systemd.tmpfiles.rules = [
-    "r /etc/ssh/ssh_host_ed25519_key"
-    "r /etc/ssh/ssh_host_ed25519_key.pub"
-  ];
 }
