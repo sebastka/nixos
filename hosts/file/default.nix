@@ -26,6 +26,9 @@
 #      virtctl image-upload dv file-system -n file --no-create --image-path=file.qcow2 \
 #        --uploadproxy-url=https://127.0.0.1:18443 --insecure
 #      shred -u file.qcow2
+#    CDI's scratch volume stays behind (longhorn-encrypted retains its volumes; it held the image): its released
+#    PersistentVolume (claim file/file-system-scratch), then its Longhorn volume, by the same name:
+#      kubectl delete pv <pvc-…> && kubectl delete volumes.longhorn.io -n longhorn-system <pvc-…>
 # 5. Check: `ssh file.home.karlsen.fr` passes the pinned host key check (./ssh/ssh_host_mldsa44_ed25519_key.pub). Then
 #    sebastian's home, without replacing Home Manager's files:
 #      ssh file.home.karlsen.fr 'tar -C ~ --skip-old-files -xf -' < home.tar && shred -u home.tar
