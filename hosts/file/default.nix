@@ -6,13 +6,13 @@
 # Installing it (on zeus, in a private directory: the image and the state hold secrets). Its disk: the homelab's
 # DataVolume file-system, a directory on hera's NVMe (talos: hera's file-root user volume, applied beforehand).
 # 1. From the running file, its state (root's, all of it): the journal's and Kopia's continuity, the UIDs and GIDs
-#    of its users, NFS clients' state (their reclaims after the move), Kopia's repository connection. NFS stopped first:
+#    of its users, NFS clients' state (their reclaims after the reinstall), Kopia's repository connection. NFS stopped first:
 #      ssh -t file.home.karlsen.fr 'sudo systemctl stop nfs-server && sudo tar -C / -cf ~/state.tar etc/machine-id \
 #        var/lib/nixos var/lib/nfs/nfsdcld var/lib/nfs/sm var/lib/nfs/v4recovery var/lib/kopia var/log && sudo chown $USER ~/state.tar'
 #      ssh file.home.karlsen.fr 'cat ~/state.tar && shred -u ~/state.tar' | ssh zeus.home.karlsen.fr 'umask 077; cat > /tmp/file-image/state.tar'
 #    and sebastian's home, his: ssh file.home.karlsen.fr 'tar -C ~ -cf - .' > home.tar (on zeus, likewise)
-# 2. The VM onto its new disk (homelab: VirtualMachine.yaml's volume and firmware, synced by Argo), then restarted: it
-#    waits for the disk's upload (file is down from here):  virtctl restart file -n file
+# 2. The VM onto a DataVolume waiting for an upload (homelab: a new one, or file-system recreated), then restarted
+#    (file is down from here):  virtctl restart file -n file
 # 3. Build the image, with the host's age key and that state in /persist (so sops-nix installs its secrets, the SSH
 #    host key among them, from the first boot):
 #      nix build .#nixosConfigurations.file.config.system.build.diskoImagesScript
@@ -31,8 +31,6 @@
 #      ssh file.home.karlsen.fr 'tar -C ~ --skip-old-files -xf -' < home.tar && shred -u home.tar
 #    and journald's ACLs on the former journal (the image's copy has none), so wheel reads it without sudo:
 #      ssh -t file.home.karlsen.fr 'sudo setfacl -R -m g:wheel:rX,g:adm:rX /var/log/journal'
-# Rolling back to the former disk (DataVolume file-root, BIOS boot), while it's kept: the VirtualMachine's volume back
-# to it, without the firmware line, and this repo at the commit before this layout; then virtctl restart file -n file.
 # A new data disk only (not the 9100 PRO's): mkfs.btrfs -L samsung_storage /dev/nvme0n1, and the shares' directories.
 {
   imports = [
