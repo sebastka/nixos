@@ -31,10 +31,9 @@
       url = "github:nix-community/lanzaboote/v1.2.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    tern = {
-      url = "github:sebastka/tern";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    # Locked at its latest release candidate by bin/update, not master's head. Its own nixpkgs (no follows): the same
+    # derivation as its CI's, whose closure the cache workflow imports instead of building it.
+    tern.url = "github:sebastka/tern";
     plasma-nm-ts = {
       url = "github:sebastka/plasma-nm-ts";
       inputs.nixpkgs.follows = "nixpkgs";

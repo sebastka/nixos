@@ -21,6 +21,22 @@ echo '```'
 ${nix} flake update 2>&1 | grep -v '^warning:' || true
 echo '```'
 
+# Tern at its latest release candidate (v<version>-rc-<UTC yyyymmdd.hhmm>-<short hash>, one per master commit that
+# passed its CI), not master's head: the cache workflow imports the candidate's closure instead of building Tern. The
+# tag's commit (^{}: an annotated tag's), newest by the time in its name. None yet: master's head, built from source.
+tern="https://github.com/sebastka/tern"
+rc="$(git ls-remote --tags "${tern}.git" 'v*-rc-*' \
+    | awk '{ tag = $2; sub("refs/tags/", "", tag); deref = sub(/\^\{\}$/, "", tag); if (deref || !(tag in rev)) rev[tag] = $1 }
+           END { for (tag in rev) { split(tag, part, "-rc-"); print part[2], tag, rev[tag] } }' \
+    | sort | tail -n 1)"
+if [ -n "${rc}" ]; then
+    read -r _ tag rev <<< "${rc}"
+    ${nix} flake lock --override-input tern "github:sebastka/tern/${rev}" 2>&1 | grep -v '^warning:' >&2 || true
+    echo "Tern: release candidate [${tag}](${tern}/releases/tag/${tag})"
+else
+    echo "Tern: no release candidate yet, master's head"
+fi
+
 echo "## pkgs"
 pkgs="$(./bin/update-pkgs)"
 echo "${pkgs:-No updates}"

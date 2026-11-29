@@ -46,8 +46,8 @@ pkgs/                  Packages not in nixpkgs, or newer than it, updated nightl
                        binaries (both architectures); from source: gnupg-freepg (GnuPG 2.5 with FreePG's patches),
                        kwi (KDE's new terminal) and libghostty-vt (its terminal library)
 secrets/               sops-encrypted secrets (see Secrets)
-bin/                   install-host, build, update, update-pkgs, keyring-export and keyring-import (in the PATH with
-                       direnv: .envrc)
+bin/                   install-host, build, update, update-pkgs, import-tern-closure (CI), keyring-export and
+                       keyring-import (in the PATH with direnv: .envrc)
 .github/               CI, nightly updates, Dependabot
 ```
 

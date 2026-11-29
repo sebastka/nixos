@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Import Tern's prebuilt closure into the local Nix store, so building a host doesn't build Tern (the cache workflow,
+# before building a desktop). Tern's CI publishes one per master commit that passes it, as a release candidate
+# (v<version>-rc-<UTC yyyymmdd.hhmm>-<short hash>): per architecture, its runtime closure (nix-store --export, zstd),
+# its store path, SHA256SUMS and a build provenance attestation. bin/update locks Tern at the latest one.
+#
+# Imported only if it's exactly ours: the candidate of the commit in flake.lock, whose published store path is the one
+# our flake builds (Tern on its own nixpkgs: flake.nix). nix-store --import doesn't verify what it imports (the paths
+# aren't signed, nor content-addressed), so the file is checked against SHA256SUMS, then its attestation (built by
+# Tern's workflow, from that commit). Any mismatch or failure: exit 1, nothing imported, and the host's build builds
+# Tern as before.
+#
+# Needs git, curl, jq, zstd, and gh (with GH_TOKEN) for the attestation.
+# Usage: ./bin/import-tern-closure
+set -euo pipefail
+cd "$(dirname "$0")/.." # Repo root
+
+nix="nix --extra-experimental-features nix-command --extra-experimental-features flakes"
+repo="sebastka/tern"
+arch="$(uname -m)" # x86_64, aarch64: the names of its files
+
+rev="$(jq -r '.nodes.tern.locked.rev' flake.lock)"
+out="$(${nix} eval --raw --impure --expr \
+    "(builtins.getFlake (toString ./.)).inputs.tern.packages.${arch}-linux.default.outPath")"
+
+if ${nix} path-info "${out}" > /dev/null 2>&1; then
+    echo "${out}: already in the store"
+    exit 0
+fi
+# Already in our cache (an earlier run imported and pushed it): substituted by the build
+if [ -n "${ATTIC_URL:-}" ] && ${nix} path-info --store "${ATTIC_URL}/${ATTIC_CACHE}" "${out}" > /dev/null 2>&1; then
+    echo "${out}: in ${ATTIC_URL}/${ATTIC_CACHE}"
+    exit 0
+fi
+
+# The candidate of our commit: the tag pointing to it (^{}: an annotated tag's commit)
+tag="$(git ls-remote --tags "https://github.com/${repo}.git" 'v*-rc-*' \
+    | awk -v rev="${rev}" '$1 == rev { tag = $2; sub("refs/tags/", "", tag); sub(/\^\{\}$/, "", tag)
+                           print tag; exit }')"
+if [ -z "${tag}" ]; then
+    echo "Tern ${rev}: no release candidate (its CI not done, or failed): built from source" >&2
+    exit 1
+fi
+base="https://github.com/${repo}/releases/download/${tag}"
+closure="tern-${arch}-linux.closure.zst"
+
+dir="$(mktemp -d)"
+trap 'rm -rf "${dir}"' EXIT
+
+published="$(curl -fsSL "${base}/tern-${arch}-linux.storepath")"
+if [ "${published}" != "${out}" ]; then
+    echo "${tag}: its store path (${published}) isn't ours (${out}): built from source" >&2
+    exit 1
+fi
+
+echo "${tag}: downloading ${closure}"
+curl -fsSL --retry 3 -o "${dir}/${closure}" "${base}/${closure}"
+curl -fsSL --retry 3 -o "${dir}/SHA256SUMS" "${base}/SHA256SUMS"
+(cd "${dir}" && sha256sum --check --ignore-missing --strict SHA256SUMS)
+gh attestation verify "${dir}/${closure}" --repo "${repo}"
+
+# Single-user Nix (our runners): the store is the user's. A daemon's (GitHub's runners): as root, so trusted.
+import=(nix-store --import)
+[ -w /nix/store ] || import=(sudo "$(command -v nix-store)" --import)
+zstd -dc "${dir}/${closure}" | "${import[@]}" > /dev/null
+${nix} path-info "${out}" > /dev/null
+echo "${out}: imported from ${tag}"

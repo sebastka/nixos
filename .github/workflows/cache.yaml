@@ -19,6 +19,7 @@ name: Binary cache
 
 permissions:
   contents: read
+  attestations: read  # Tern's closures' attestations (gh attestation verify)
 
 # Our Attic server, its cache and the cache's public key (as modules/nixos/common/nix-cache.nix)
 env:
@@ -35,7 +36,10 @@ jobs:
         runner: [talmox-nix]
         include:
           # GitHub's arm runner (4 CPUs): the Asahi kernel and unstable's Node.js are built there, ~3 h the first time
-          - {host: boreas, runner: ubuntu-26.04-arm, hosted: true}
+          - {host: boreas, runner: ubuntu-26.04-arm, hosted: true, tern: true}
+          # The desktops have Tern: its prebuilt closure imported (below)
+          - {host: geras, tern: true}
+          - {host: zeus, tern: true}
     runs-on: ${{ matrix.runner }}
     # GitHub's runners stop at 6 h
     timeout-minutes: ${{ matrix.hosted && 350 || 240 }}
@@ -91,6 +95,15 @@ jobs:
             echo "${out}: already cached"
             echo "cached=true" >> "${GITHUB_OUTPUT}"
           fi
+
+      # Tern's prebuilt closure (its release candidate for the commit in flake.lock), imported instead of built: checked
+      # against its store path, SHA256SUMS and its build attestation. Any failure: built from source, as before.
+      - name: Import Tern's closure
+        if: matrix.tern && steps.cached.outputs.cached != 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: nix shell --inputs-from . nixpkgs#gh nixpkgs#jq nixpkgs#zstd --command ./bin/import-tern-closure
 
       # --keep-going: a failed derivation doesn't stop the others, so they can still be pushed
       - id: build

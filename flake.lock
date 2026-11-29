@@ -220,6 +220,22 @@
         "type": "github"
       }
     },
+    "nixpkgs_3": {
+      "locked": {
+        "lastModified": 1795925868,
+        "narHash": "sha256-goWatB2okBx/aT52TMG8Q/0k4Jjer+90eTsmaKylD9s=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "113c61690ba6e41a3ad5d24e97c0e34f87667543",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-26.11",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "plasma-nm-ts": {
       "inputs": {
         "nixpkgs": [
@@ -320,16 +336,14 @@
     },
     "tern": {
       "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
+        "nixpkgs": "nixpkgs_3"
       },
       "locked": {
-        "lastModified": 1793529275,
-        "narHash": "sha256-8kndx3PZIQwegaRRXHS4xMYnXuqx7Sv4DA/Gy5qdjec=",
+        "lastModified": 1795958701,
+        "narHash": "sha256-J52n6dtwjpJckk6WcXTuKDQpSVOrIxxN6Y13CsptN4Q=",
         "owner": "sebastka",
         "repo": "tern",
-        "rev": "cf98e6b03a0e8bcd9a3fda7e77c2ed292dda46de",
+        "rev": "f8d938aeacb2445450508015c27ae596d17eaf12",
         "type": "github"
       },
       "original": {
