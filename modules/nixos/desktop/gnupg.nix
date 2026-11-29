@@ -30,7 +30,7 @@
   # with the desktop environment (modules/nixos/plasma, modules/nixos/gnome, modules/nixos/cinnamon).
   home-manager.sharedModules = [
     (
-      { config, ... }:
+      { config, lib, ... }:
       {
         services.gpg-agent = {
           enable = true;
@@ -44,6 +44,11 @@
         # (publickey-hostbound): an SSH certificate (*.home.karlsen.fr) is too large. 2.5 sends it in chunks.
         # Back to pkgs.gnupg once nixpkgs ships 2.5 (with FreePG's patches).
         programs.gpg.package = pkgs.callPackage ../../../pkgs/gnupg-freepg { };
+        # GnuPG 2.5 renamed the agent's --supervised (systemd socket activation) to --deprecated-supervised, before
+        # removing it: home-manager still passes --supervised, which 2.5 refuses ("invalid option"), so the agent never
+        # started and its sockets failed (2026-11-29). Back to home-manager's command with pkgs.gnupg (above).
+        systemd.user.services.gpg-agent.Service.ExecStart =
+          lib.mkForce "${config.programs.gpg.package}/bin/gpg-agent --deprecated-supervised";
 
         # For the whole session (graphical apps too), not only interactive shells (enableSshSupport)
         home.sessionVariablesExtra = ''
