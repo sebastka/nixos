@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Install a host's post-quantum age key (sops-nix's sops.age.keyFile, modules/nixos/common) on the running host, from
-# its backup (secrets/<host>-ssh-host-key.sops.yaml, age_key: decrypted here, with the Yubikey). New hosts get it from
+# its backup (secrets/<host>-age-key.sops.yaml, age_key: decrypted here, with the Yubikey). New hosts get it from
 # bin/install-host instead. Before deploying a configuration that uses the key file: sops-nix fails to activate
 # without it.
 #
@@ -13,7 +13,7 @@ cd "$(dirname "$0")/.." # Repo root
 
 host="${1:?usage: bin/install-age-key <host>}"
 target="${host}.home.karlsen.fr"
-backup="secrets/${host}-ssh-host-key.sops.yaml"
+backup="secrets/${host}-age-key.sops.yaml"
 keyfile="/var/lib/sops-nix/key.txt"
 tmpfile=".age-key.restore" # In the user's home on the host
 

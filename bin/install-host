@@ -2,7 +2,7 @@
 # Install a host from the NixOS live ISO:
 # 1. Set up GnuPG + pcscd so the Yubikey can decrypt sops secrets, and decrypt the host's install secrets
 # 2. Wipe, partition, format and mount the disk from hosts/<host>/disko.nix, enroll the Yubikey for LUKS
-# 3. Restore the pre-generated SSH host key and age key (so sops-nix can decrypt secrets on first boot)
+# 3. Restore the pre-generated age key (so sops-nix can decrypt secrets on first boot, the SSH host key among them)
 #    and Secure Boot keys (if the host has some)
 # 4. Install NixOS
 #
@@ -26,13 +26,13 @@ fi
 host="${1:?Usage: $0 <host> [user@live-iso]}"
 live_iso="${2:-}"
 root="/mnt"
-ssh_secrets="secrets/${host}-ssh-host-key.sops.yaml"
+age_secrets="secrets/${host}-age-key.sops.yaml"
 sb_secrets="secrets/${host}-secure-boot.sops.yaml"
 gpg_key="0B25B26C537B40B5B208F3A6C74C02E66D0CBECF"  # sebastian@karlsen.fr
 nix="nix --extra-experimental-features nix-command --extra-experimental-features flakes"
 
 test -f "hosts/${host}/disko.nix" || { echo "Missing hosts/${host}/disko.nix" >&2; exit 1; }
-test -f "${ssh_secrets}" || { echo "Missing ${ssh_secrets}" >&2; exit 1; }
+test -f "${age_secrets}" || { echo "Missing ${age_secrets}" >&2; exit 1; }
 
 # Packages come from this flake's locked nixpkgs (--inputs-from .); ^out/^bin avoids extra outputs (man, lib...).
 jq="$(${nix} build --no-link --print-out-paths --inputs-from . 'nixpkgs#jq^bin')"
@@ -43,7 +43,7 @@ export PATH="${jq}/bin:${sops}/bin:${PATH}"
 # The live ISO runs from RAM, so the temporary directory never touches a disk.
 # Usage: decrypt_secrets <directory>
 decrypt_secrets() {
-    sops decrypt --output-type json "${ssh_secrets}" > "$1/ssh.json"
+    sops decrypt --output-type json "${age_secrets}" > "$1/age.json"
     # Secure Boot keys only for hosts with Secure Boot (lanzaboote): not helios (legacy BIOS boot), whose keys stay
     # in secrets/ should it boot UEFI again
     secure_boot="$(${nix} eval ".#nixosConfigurations.${host}.config.boot" \
@@ -160,15 +160,11 @@ else
     esac
 fi
 
-# 3. SSH host key and Secure Boot keys
-sudo install -d -m 755 "${root}/etc/ssh"
-write_secret "${tmp}/ssh.json" ssh_host_ed25519_key "${root}/etc/ssh/ssh_host_ed25519_key"
-sudo ssh-keygen -y -f "${root}/etc/ssh/ssh_host_ed25519_key" | sudo tee "${root}/etc/ssh/ssh_host_ed25519_key.pub" > /dev/null
-# sops-nix's post-quantum age key (sops.age.keyFile, modules/nixos/common): the host's recipient in .sops.yaml
-if test "$(jq -r 'has("age_key")' "${tmp}/ssh.json")" = true; then
-    sudo install -d -m 700 "${root}/var/lib/sops-nix"
-    write_secret "${tmp}/ssh.json" age_key "${root}/var/lib/sops-nix/key.txt"
-fi
+# 3. Age key and Secure Boot keys
+# sops-nix's post-quantum age key (sops.age.keyFile, modules/nixos/common): the host's recipient in .sops.yaml. Its SSH
+# host key is one of its secrets, installed by sops-nix at first boot.
+sudo install -d -m 700 "${root}/var/lib/sops-nix"
+write_secret "${tmp}/age.json" age_key "${root}/var/lib/sops-nix/key.txt"
 
 if test -f "${tmp}/sb.json"; then
     # Same layout as `sbctl create-keys`, at boot.lanzaboote.pkiBundle

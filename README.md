@@ -123,7 +123,7 @@ Example: `geras` (disk layout in `hosts/geras/disko.nix`, Secure Boot keys and S
    ```
 
    The script sets up GnuPG and pcscd for the Yubikey, decrypts the host's install secrets (before touching the
-   disk), wipes and partitions the disk with disko, enrolls the Yubikey (FIDO2) for LUKS, restores the SSH host key and
+   disk), wipes and partitions the disk with disko, enrolls the Yubikey (FIDO2) for LUKS, restores the age key and
    Secure Boot keys, and runs `nixos-install`.
 
    **Without the Yubikey on the host** (zeus: no USB-C): on the live ISO, `passwd` (for SSH) and `ip a`; then from
@@ -176,10 +176,10 @@ Windows disks (980 PRO 500 GB with Windows' ESP, 980 PRO 2 TB) are never touched
 | `secrets/work.sops.yaml` | Work (inboxcom): Kubernetes clusters and default context (`inboxcom-clusters`, `default-context`, for `inboxcom_kubeconfig`) | GnuPG key, desktops |
 | `secrets/tern.sops.yaml` | Tern account files and signatures, names included: a `files` list of `path`/`content` (`users/sebastian/tern.nix`) | GnuPG key, desktops |
 | `secrets/helios.sops.yaml` | Also: Cloudflare API token (certificates, dynamic DNS), DNSSEC private keys of the local zones, `home.karlsen.fr` and `168.192.in-addr.arpa`, CrowdSec bouncer's API key (`crowdsec-bouncer-api-key`) (`hosts/helios`) | GnuPG key, helios |
-| `secrets/<host>-ssh-host-key.sops.yaml` | The host's SSH host key (also its age identity) | GnuPG key only |
+| `secrets/<host>-age-key.sops.yaml` | The host's post-quantum age key (its identity for sops-nix) | GnuPG key only |
 | `secrets/<host>-secure-boot.sops.yaml` | The host's Secure Boot keys (PK, KEK, db): geras, zeus (helios's is unused: legacy BIOS) | GnuPG key only |
 
-Recipients are defined in `.sops.yaml`: the GnuPG key, and the hosts' age keys. Each host decrypts with its own post-quantum age key (ML-KEM-768 + X25519, `/var/lib/sops-nix/key.txt`), not derived from its SSH host key, installed by `bin/install-host` or, on a running host, `bin/install-age-key <host>`. The host key and Secure Boot files are only used at install time, by `bin/install-host`, and the former also holds the host's post-quantum age key (`age_key`).
+Recipients are defined in `.sops.yaml`: the GnuPG key, and the hosts' age keys. Each host decrypts with its own post-quantum age key (ML-KEM-768 + X25519, `/var/lib/sops-nix/key.txt`), installed by `bin/install-host` or, on a running host, `bin/install-age-key <host>`. The age key and Secure Boot files are only used at install time, by `bin/install-host` (and `bin/install-age-key`).
 
 Plaintext copies follow the `secrets/.<name>.sops.yaml` naming (git-ignored), and encrypt to `secrets/<name>.sops.yaml`:
 
@@ -189,7 +189,7 @@ sops edit secrets/common.sops.yaml                                  # Or edit in
 for f in secrets/*.sops.yaml; do sops updatekeys "$f"; done         # After changing recipients
 ```
 
-**Adding a host:** generate its SSH host keys (Ed25519, and ML-DSA-44/Ed25519: `ssh-keygen -t mldsa44-ed25519`) and its post-quantum age key (`age-keygen -pq`), add the age key's public key (`age-keygen -y`) as its recipient in `.sops.yaml`, run `sops updatekeys`, store the Ed25519 key (`ssh_host_ed25519_key`) and the age key (`age_key`) in `secrets/<host>-ssh-host-key.sops.yaml`, the hybrid key in `secrets/<host>.sops.yaml` (`ssh_host_mldsa44_ed25519_key`), and both public keys in `modules/nixos/common/openssh.nix` (`publicHostKeys`).
+**Adding a host:** generate its post-quantum age key (`age-keygen -pq`) and its SSH host key (ML-DSA-44/Ed25519: `ssh-keygen -t mldsa44-ed25519`). Add the age key's public key (`age-keygen -y`) as its recipient in `.sops.yaml` and run `sops updatekeys`; store the age key in `secrets/<host>-age-key.sops.yaml` (`age_key`), the SSH host key in `secrets/<host>.sops.yaml` (`ssh_host_mldsa44_ed25519_key`), and its public key in `hosts/<host>/ssh/ssh_host_mldsa44_ed25519_key.pub` (trusted by every host: `modules/nixos/common/openssh.nix`).
 
 ## Yubikeys
 
