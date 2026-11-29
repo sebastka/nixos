@@ -54,7 +54,9 @@ else
         echo "${host} is not reachable over SSH (${target})" >&2
         exit 1
     }
+    # --no-reexec: nixos-rebuild would first fetch the target's own nixos-rebuild here and exec it, which fails when
+    # the architectures differ (boreas to an x86_64 host); this host's, from the same flake, is the same version
     rebuild user switch --flake ".#${host}" --no-update-lock-file \
         --build-host "${target}" --target-host "${target}" \
-        --ask-sudo-password
+        --ask-sudo-password --no-reexec
 fi
