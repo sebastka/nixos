@@ -90,11 +90,11 @@ in
     '';
   };
 
-  # The hybrid host key from the host's secrets: a link at its path (sshd follows it; root's, 0400), sshd restarted when
-  # it changes. Activation installs it before sshd starts at boot.
+  # The hybrid host key from the host's secrets: a link at its path (sshd follows it; root's, 0400). Activation installs
+  # it before sshd starts at boot. Not restartUnits: restarting units from activation is deprecated since NixOS 26.11
+  # (switch-to-configuration warns); a replaced key needs `systemctl restart sshd`.
   sops.secrets.ssh_host_mldsa44_ed25519_key = lib.mkIf (builtins.pathExists hostSecrets) {
     sopsFile = hostSecrets;
     path = mldsa44Key;
-    restartUnits = [ "sshd.service" ];
   };
 }
