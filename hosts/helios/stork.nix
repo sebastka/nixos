@@ -2,7 +2,7 @@
 
 # ISC Stork's agent: Kea's DHCP for the Stork server in the cluster (stork.talmox.hera.home.karlsen.fr, homelab repo:
 # k8s/infrastructure/monitoring/stork). Not on Debian's helios. The agent finds Kea through its processes (hence
-# CAP_SYS_PTRACE) and their configuration: Kea's HTTP control socket, on 127.0.0.1:8001 (./dhcp.nix).
+# CAP_SYS_PTRACE) and their configuration: Kea's HTTP control socket, on 127.0.0.1:8001, and its credentials (./dhcp.nix).
 #
 # Registration, once: the agent registers with the server at its first start (its certificates then kept in
 # /var/lib/stork-agent). Approve it in Stork's web interface: Services > Machines > Unauthorized, helios.
@@ -43,6 +43,7 @@ in
       DynamicUser = true;
       StateDirectory = "stork-agent"; # /var/lib/stork-agent: its certificates
       WorkingDirectory = "/var/lib/stork-agent";
+      SupplementaryGroups = [ "kea-api" ]; # Kea's API password (./dhcp.nix)
       AmbientCapabilities = [ "CAP_SYS_PTRACE" ]; # To read Kea's processes
       CapabilityBoundingSet = [ "CAP_SYS_PTRACE" ];
     };
