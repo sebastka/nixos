@@ -18,7 +18,12 @@
   ];
 
   sops.defaultSopsFile = ../../../secrets/common.sops.yaml;
+  # The host's age keys (its recipients in .sops.yaml), both used during the move to post-quantum ones:
+  # - X25519, derived from its Ed25519 SSH host key; to remove once .sops.yaml no longer lists these recipients;
+  # - its own post-quantum key (ML-KEM-768 + X25519), installed by bin/install-host or bin/install-age-key. Activation
+  #   fails without the file: install it before deploying a host that doesn't have it.
   sops.age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
+  sops.age.keyFile = "/var/lib/sops-nix/key.txt";
 
   users.mutableUsers = false;
   sops.secrets."root-password".neededForUsers = true;

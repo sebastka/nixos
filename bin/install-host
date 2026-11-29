@@ -2,7 +2,7 @@
 # Install a host from the NixOS live ISO:
 # 1. Set up GnuPG + pcscd so the Yubikey can decrypt sops secrets, and decrypt the host's install secrets
 # 2. Wipe, partition, format and mount the disk from hosts/<host>/disko.nix, enroll the Yubikey for LUKS
-# 3. Restore the pre-generated SSH host key (so sops-nix can decrypt secrets on first boot)
+# 3. Restore the pre-generated SSH host key and age key (so sops-nix can decrypt secrets on first boot)
 #    and Secure Boot keys (if the host has some)
 # 4. Install NixOS
 #
@@ -164,6 +164,11 @@ fi
 sudo install -d -m 755 "${root}/etc/ssh"
 write_secret "${tmp}/ssh.json" ssh_host_ed25519_key "${root}/etc/ssh/ssh_host_ed25519_key"
 sudo ssh-keygen -y -f "${root}/etc/ssh/ssh_host_ed25519_key" | sudo tee "${root}/etc/ssh/ssh_host_ed25519_key.pub" > /dev/null
+# sops-nix's post-quantum age key (sops.age.keyFile, modules/nixos/common): the host's recipient in .sops.yaml
+if test "$(jq -r 'has("age_key")' "${tmp}/ssh.json")" = true; then
+    sudo install -d -m 700 "${root}/var/lib/sops-nix"
+    write_secret "${tmp}/ssh.json" age_key "${root}/var/lib/sops-nix/key.txt"
+fi
 
 if test -f "${tmp}/sb.json"; then
     # Same layout as `sbctl create-keys`, at boot.lanzaboote.pkiBundle

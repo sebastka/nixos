@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Install a host's post-quantum age key (sops-nix's sops.age.keyFile, modules/nixos/common) on the running host, from
+# its backup (secrets/<host>-ssh-host-key.sops.yaml, age_key: decrypted here, with the Yubikey). New hosts get it from
+# bin/install-host instead. Before deploying a configuration that uses the key file: sops-nix fails to activate
+# without it.
+#
+# The key goes over SSH's stdin to a private file in the user's home on the host, then sudo (its password asked there)
+# installs it as root and shreds the copy, then checks its checksum (in the same session: sudo asks once).
+#
+# Usage: bin/install-age-key <host>
+set -euo pipefail
+cd "$(dirname "$0")/.." # Repo root
+
+host="${1:?usage: bin/install-age-key <host>}"
+target="${host}.home.karlsen.fr"
+backup="secrets/${host}-ssh-host-key.sops.yaml"
+keyfile="/var/lib/sops-nix/key.txt"
+tmpfile=".age-key.restore" # In the user's home on the host
+
+nix="nix --extra-experimental-features nix-command --extra-experimental-features flakes"
+sops="$(${nix} build --no-link --print-out-paths --inputs-from . 'nixpkgs#sops^out')/bin/sops"
+
+key="$(${sops} decrypt --extract '["age_key"]' "${backup}")"
+sum="$(printf '%s' "${key}" | sha256sum | cut -d' ' -f1)"
+
+# shellcheck disable=SC2029 # Expanded here on purpose: the paths, the checksum
+printf '%s' "${key}" | ssh "${target}" "umask 077 && cat > ~/${tmpfile}"
+unset key
+ssh -t "${target}" "set -e
+    trap 'shred -u ~/${tmpfile} 2>/dev/null || true' EXIT
+    if sudo test -e ${keyfile} && ! sudo cmp -s ~/${tmpfile} ${keyfile}; then
+        echo '${keyfile} exists with another key: not replaced' >&2
+        exit 1
+    fi
+    sudo install -d -m 700 -o root -g root $(dirname "${keyfile}")
+    sudo install -m 600 -o root -g root ~/${tmpfile} ${keyfile}
+    if [ \"\$(sudo sha256sum ${keyfile} | cut -d' ' -f1)\" != ${sum} ]; then
+        echo '${host}: ${keyfile} installed, but its checksum does not match' >&2
+        exit 1
+    fi
+    echo '${host}: ${keyfile} installed (checksum matches)'"
