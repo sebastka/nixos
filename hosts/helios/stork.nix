@@ -21,6 +21,7 @@ in
     after = [
       "network-online.target"
       "kea-dhcp4-server.service"
+      "unbound.service" # Its server's name, through helios' own resolver (./dns.nix)
     ];
     environment = {
       # For the Stork server (from the cluster's nodes: ./firewall.nix)
@@ -36,6 +37,9 @@ in
       ExecStart = "${stork-agent}/bin/stork-agent";
       ExecReload = "kill -HUP $MAINPID";
       Restart = "on-failure";
+      # Not 100 ms (systemd's default): a switch restarting the resolver (Unbound) left its server's name unresolvable for
+      # a few seconds, and 5 immediate failures hit the start limit, stopping it for good (2026-11-29)
+      RestartSec = "10s";
       DynamicUser = true;
       StateDirectory = "stork-agent"; # /var/lib/stork-agent: its certificates
       WorkingDirectory = "/var/lib/stork-agent";
