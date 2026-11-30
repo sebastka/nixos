@@ -29,7 +29,6 @@
 #     sudo systemd-cryptenroll --recovery-key /dev/disk/by-partlabel/disk-main-luks
 # - Boot Windows once (firmware boot menu, F12), then resume BitLocker: Resume-BitLocker -MountPoint C:
 # - Remove old boot entries (sudo efibootmgr -b <number> -B) and \EFI\<old entries> on Windows' ESP.
-# - Remove old zeus host key from users/sebastian/ssh/known_hosts.d/private and ~/.ssh/known_hosts
 {
   imports = [
     nixos-hardware.nixosModules.common-cpu-amd

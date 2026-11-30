@@ -28,8 +28,6 @@
 # After installing:
 # - Remove Fedora's files from the ESP (EFI/fedora): NixOS uses EFI/systemd and m1n1/ (it updates m1n1 and U-Boot).
 # - The boot picker still names the OS "Fedora" (its macOS stub volume): rename it from macOS if needed.
-# - Remove Fedora's boreas host key from users/sebastian/ssh/known_hosts.d/private and ~/.ssh/known_hosts
-#   (the new one is in modules/nixos/common/openssh.nix).
 {
   imports = [
     nixos-apple-silicon.nixosModules.apple-silicon-support

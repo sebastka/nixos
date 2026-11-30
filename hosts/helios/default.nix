@@ -26,8 +26,6 @@
 # - Check: DHCP (journalctl -u kea-dhcp4-server), DNS (dig @192.168.0.1 hermes.home.karlsen.fr +dnssec, and a public
 #   name), the certificate (journalctl -u acme-order-renew-karlsen.fr), the public IP in Cloudflare
 #   (journalctl -u cloudflare-dyndns), ad blocking (journalctl -u unbound | grep oisd).
-# - Remove Debian's helios host key from users/sebastian/ssh/known_hosts.d/private and ~/.ssh/known_hosts
-#   (the new one is in modules/nixos/common/openssh.nix).
 #
 # Updates: nightly from master, rebooting between 04:00 and 06:00 when needed (modules/nixos/server), first, at 04:00
 # (below). The previous generations stay in the boot menu.
