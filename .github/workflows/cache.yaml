@@ -3,7 +3,7 @@
 # download what cache.nixos.org lacks instead of building it. x86_64 hosts on our runners (talmox-nix: ARC in
 # sebastka/homelab, image sebastka/nix-actions-runner); aarch64 ones on GitHub's (no aarch64 node of ours), which reach
 # Attic through its public route (sebastka/homelab: k8s/applications/utils/attic; its tokens decide who reads and
-# writes). hermes: once installed.
+# writes).
 #
 # Never on pull requests: our runners run jobs unsandboxed, in our cluster, and every job gets ATTIC_TOKEN (a push
 # token).

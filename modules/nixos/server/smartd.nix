@@ -2,7 +2,7 @@
 
 # Disk health (SMART): smartctl, and smartd watching every disk it finds. Its findings (failing attributes, errors,
 # failed self-tests) go to the journal (journalctl -u smartd), and to logged-in users (wall). Not on hosts without a
-# SMART disk (hermes: an SD card), where smartd would find nothing and fail.
+# SMART disk (file: virtual disks), where smartd would find nothing and fail.
 {
   environment.systemPackages = [ pkgs.smartmontools ]; # sudo smartctl -a /dev/sda
 

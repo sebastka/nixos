@@ -14,9 +14,8 @@ NixOS configuration (flake) for my machines, with home-manager for the user envi
 | `boreas` | MacBook Pro 14" 2021, M1 Pro (j314s; aarch64, Asahi) | Desktop (KDE Plasma), dual boot with macOS | LUKS, unlocked by the Yubikey (FIDO2) |
 | `helios` | Protectli FW6: i5-8250U, 16 GB, 6x I211 (x86_64) | Router: NAT and firewall (with the homelab's CrowdSec decisions), DHCP (Kea, with the Stork agent), DNS (Unbound, NSD), Tailscale subnet router, wake-on-LAN | Not encrypted (no TPM, unattended boots); legacy BIOS |
 | `file` | KubeVirt VM on hera, in the homelab cluster (x86_64) | Server: NFS (hera's passed-through NVMe), off-site backups (Kopia, to Hetzner) | `/` on tmpfs, its state in `/persist` (impermanence); disk image on hera's NVMe; UEFI |
-| `hermes` | Raspberry Pi 4 Model B, 8 GB (aarch64) | Server, not installed yet (runs Debian 13) | SD card |
 
-The servers (`helios`, `file`, `hermes`) also run the Zabbix agent, send metrics and logs to the homelab, and upgrade themselves nightly (see Automation).
+The servers (`helios`, `file`) also run the Zabbix agent, send metrics and logs to the homelab, and upgrade themselves nightly (see Automation).
 
 Each host's install steps are at the top of its `hosts/<host>/default.nix`.
 

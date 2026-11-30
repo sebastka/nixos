@@ -23,7 +23,7 @@
 # 5. Reboot, without the USB stick: GRUB boots NixOS by itself (no passphrase, no Secure Boot keys to enroll).
 #
 # After installing:
-# - Check: DHCP (journalctl -u kea-dhcp4-server), DNS (dig @192.168.0.1 hermes.home.karlsen.fr +dnssec, and a public
+# - Check: DHCP (journalctl -u kea-dhcp4-server), DNS (dig @192.168.0.1 zeus.home.karlsen.fr +dnssec, and a public
 #   name), the certificate (journalctl -u acme-order-renew-karlsen.fr), the public IP in Cloudflare
 #   (journalctl -u cloudflare-dyndns), ad blocking (journalctl -u unbound | grep oisd).
 #

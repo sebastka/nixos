@@ -1,6 +1,6 @@
 { config, ... }:
 
-# Firewall of file, as the other servers' (hosts/hermes/firewall.nix): nftables, the NixOS firewall replaced, so
+# Firewall of file: nftables, the NixOS firewall replaced, so
 # nothing is opened implicitly (e.g. by services' openFirewall). Sources are the clients' real addresses: the Service
 # in front of the VM keeps them (externalTrafficPolicy: Local), and pods reach it unmasqueraded.
 let

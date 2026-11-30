@@ -184,23 +184,6 @@
         modules = [ ./hosts/helios/installer.nix ];
       };
 
-      # Raspberry Pi 4 Model b Rev 1.4 (2020)
-      nixosConfigurations.hermes = nixpkgs.lib.nixosSystem {
-        specialArgs = {
-          inherit
-            self
-            nixos-hardware
-            home-manager
-            sops-nix
-            ;
-          pkgs-unstable = mkPkgsUnstable "aarch64-linux";
-        };
-        modules = [
-          ./hosts/hermes
-          ./users/sebastian
-        ];
-      };
-
       # MacBook Pro j314sap (2021) - NixOS on Asahi
       nixosConfigurations.boreas = nixpkgs.lib.nixosSystem {
         specialArgs = {

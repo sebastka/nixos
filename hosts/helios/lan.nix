@@ -23,11 +23,6 @@
       ip = "192.168.0.2";
       mac = "d4:d6:df:0a:a6:1b";
     };
-    hermes = {
-      # Server: Raspberry Pi 4 Model B (Rev 1.4), 8 GB, 116 GB SD card
-      ip = "192.168.0.10";
-      mac = "dc:a6:32:e7:41:c9";
-    };
     googletv = {
       # TV box: Google TV Streamer (4K)
       ip = "192.168.0.11";

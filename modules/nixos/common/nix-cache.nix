@@ -17,7 +17,7 @@
 #   kubectl -n attic exec deploy/attic -- atticadm -f /etc/attic/server.toml make-token --sub ci --validity '1 year' --pull pithos --push pithos
 
 #   # Each host (pull only): attic-pull-token in secrets/<host>.sops.yaml (sops edit)
-#   for h in geras zeus hermes helios boreas; do
+#   for h in geras zeus helios boreas file; do
 #     echo "$h:"; kubectl -n attic exec deploy/attic -- atticadm -f /etc/attic/server.toml make-token --sub "$h" --validity '1 year' --pull pithos
 #   done
 #
