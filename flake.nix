@@ -6,8 +6,7 @@
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
     home-manager = {
-      # master: already 26.11 (its release.json), no release-26.11 branch yet. Move to it once it exists.
-      url = "github:nix-community/home-manager/master";
+      url = "github:nix-community/home-manager/release-26.11"; # As nixpkgs' release
       inputs.nixpkgs.follows = "nixpkgs";
     };
     sops-nix = {
