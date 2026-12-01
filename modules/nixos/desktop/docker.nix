@@ -10,7 +10,8 @@ in
 # Rootless Docker for every user of the desktops: each user's own daemon (a user service), with containers and images
 # in ~/.local/share/docker. No root daemon, no docker group. Subordinate UIDs/GIDs: given to normal users
 # (autoSubUidGidRange).
-# Not started at login: `systemctl --user start docker` when needed (`enable` it to start it at each login).
+# Not started at login: `systemctl --user start docker` when needed. Never `systemctl --user enable` it: that links
+# ~/.config/systemd/user to the unit's current store path, which hides the system's unit and breaks once collected.
 {
   virtualisation.docker = {
     enable = false; # No system-wide root daemon, no docker group, no root privileges for users
