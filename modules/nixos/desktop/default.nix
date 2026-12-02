@@ -122,5 +122,6 @@ in
       # in its documents
       (callPackage ../../../pkgs/eurooffice-desktopeditors { fonts = config.fonts.packages; })
       (callPackage ../../../pkgs/wu { }) # Code editor (a Zed fork), not in nixpkgs
+      helix # Modal terminal editor (hx)
     ];
 }
