@@ -17,7 +17,8 @@
     pkiBundle = "/var/lib/sbctl";
 
     # On first boot, stage the keys on the ESP and reboot: systemd-boot then enrolls them,
-    # provided the firmware is in Setup Mode. Microsoft keys are included by default, which GPU option ROMs
+    # provided the firmware is in Setup Mode. Also whenever the ESP has none (a recreated ESP): it then reboots in the
+    # middle of the switch, harmlessly (nothing is enrolled outside Setup Mode), and not again once they're there. Microsoft keys are included by default, which GPU option ROMs
     # (geras: NVIDIA, zeus: AMD) and Windows (zeus) need.
     autoEnrollKeys = {
       enable = true;
