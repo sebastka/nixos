@@ -34,7 +34,8 @@ in
       NamePolicy = "keep kernel database onboard slot path";
       AlternativeNamesPolicy = "database onboard slot path mac";
       MACAddressPolicy = "persistent";
-      RxBufferSize = 4096; # The igb driver's maximum
+      RxBufferSize = 4096;    # The igb driver's maximum
+      RxFlowControl = false;  # Received PAUSE frames ignored: a host flooding them (zeus' Aquantia under Windows, its receive side stuck) otherwise stops the port's transmissions until the watchdog resets the card, again and again ("transmit queue 0 timed out"). That host loses its own packets instead.
     };
   };
   # boot.kernelParams = [ "intel_idle.max_cstate=2" ]; # Throughput over heat: see above
