@@ -25,11 +25,8 @@ let
   # Rebuildable or machine-local: not synced. **/ matches at any depth; (?d) lets Syncthing delete them when they
   # block a directory removal: a directory deleted or renamed on another desktop (e.g. a project with its
   # node_modules) would otherwise stay on this one, the folder out of sync. Add more as needed: it applies to every
-  # folder (a single folder's: its own ignorePatterns, added after these).
+  # folder (a single folder's: its own ignorePatterns, added after these and before lastPatterns).
   ignorePatterns = [
-    # Exceptions first (the first matching pattern decides): scripts named like a generated directory below, e.g. this
-    # repository's bin/build, which **/build would match too (Syncthing patterns match files and directories alike)
-    "!**/bin/build"
     "(?d).DS_Store"
     "(?d)Thumbs.db"
     "(?d)**/node_modules"
@@ -40,7 +37,6 @@ let
     "(?d)**/result"
     "(?d)**/result-*"
     "(?d)**/target"
-    "(?d)**/build" # CMake, Gradle and JS/TS bundles' output (no repository tracks files in a build/)
     "(?d)**/.gradle" # Gradle's caches
     "(?d)**/coverage" # Test coverage reports
     "(?d)**/.pytest_cache"
@@ -54,6 +50,15 @@ let
     # Containers' local state (local-stacks): files owned by their (rootless Docker) users, unreadable. Not
     # rebuildable: never deleted by Syncthing (no (?d)), a directory holding it is left for a person to remove.
     "**/.persist"
+  ];
+  # Last, after the folders' own patterns too: Syncthing skips an ignored directory (no scan, no watch inside it) only
+  # if no exception precedes its pattern, since one could re-include something below it. The first matching pattern
+  # decides, so an exception only needs to precede the pattern it overrides: scripts named like a generated
+  # directory, e.g. this repository's bin/build, which **/build would match too (patterns match files and directories
+  # alike).
+  lastPatterns = [
+    "!**/bin/build"
+    "(?d)**/build" # CMake, Gradle and JS/TS bundles' output (no repository tracks files in a build/)
   ];
 in
 {
@@ -82,8 +87,11 @@ in
                 encryptionPasswordFile = nixosConfig.sops.secrets."syncthing-encryption-password".path;
               }
             ];
-            # First (mkBefore: its exceptions must precede what they except); a folder's own patterns are added after
-            ignorePatterns = lib.mkBefore (managed ++ ignorePatterns);
+            # First (mkBefore), a folder's own patterns after them, then lastPatterns (mkAfter)
+            ignorePatterns = lib.mkMerge [
+              (lib.mkBefore (managed ++ ignorePatterns))
+              (lib.mkAfter lastPatterns)
+            ];
             # A few seconds after the last change (default 10s): saves never wait on it
             fsWatcherEnabled = lib.mkDefault true;
             versioning = lib.mkDefault {
