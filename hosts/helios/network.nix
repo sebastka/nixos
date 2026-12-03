@@ -36,6 +36,8 @@ in
       MACAddressPolicy = "persistent";
       RxBufferSize = 4096;    # The igb driver's maximum
       RxFlowControl = false;  # Received PAUSE frames ignored: a host flooding them (zeus' Aquantia under Windows, its receive side stuck) otherwise stops the port's transmissions until the watchdog resets the card, again and again ("transmit queue 0 timed out"). That host loses its own packets instead.
+      TxFlowControl = false;  # Nor sent: no flow control at all on helios' ports
+      AutoNegotiationFlowControl = false; # Not negotiated: otherwise the driver resolves pause from both ends' advertisements, and RX can stay on
     };
   };
   # boot.kernelParams = [ "intel_idle.max_cstate=2" ]; # Throughput over heat: see above
