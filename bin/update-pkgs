@@ -9,7 +9,8 @@ cd "$(dirname "$0")/.." # Repo root
 nix="nix --extra-experimental-features nix-command --extra-experimental-features flakes"
 
 # Package directory, upstream Git repository (owner/name on GitHub, or host/owner/name elsewhere), tag prefix, and tag
-# suffix if any (gnupg-freepg: FreePG's patch series, source-<version>-freepg)
+# suffix if any (gnupg-freepg: FreePG's patch series, source-<version>-freepg), or "rc" to follow release candidates
+# (X.Y.Z-rc.N tags) instead of stable releases
 packages=(
     "ansible-lint   ansible/ansible-lint        v"
     "argocd         argoproj/argo-cd            v"
@@ -27,6 +28,7 @@ packages=(
     "libghostty-vt  ghostty-org/ghostty         vt-"
     "longhorn-cli   longhorn/cli                v"
     "mailcore-cli   Fjordmail/mailcore-cli      v"
+    "ripstack       Fjordmail/ripstack          v rc"
     "stripe-cli     stripe/stripe-cli           v"
     "topf           postfinance/topf            v"
     "vscode-direnv-trusted sebastka/vscode-extensions direnv-trusted-v"
@@ -45,12 +47,17 @@ repo_url() {
     fi
 }
 
-# Latest stable (X.Y.Z, or X.Y as Fractal's; no pre-release) tag of a repository, without its prefix and suffix.
+# Latest stable (X.Y.Z, or X.Y as Fractal's; no pre-release) tag of a repository, without its prefix and suffix; with
+# suffix "rc", its latest release candidate (X.Y.Z-rc.N) instead.
 latest_version() {
-    local repo="$1" prefix="$2" suffix="${3:-}"
+    local repo="$1" prefix="$2" suffix="${3:-}" version='[0-9]\+\.[0-9]\+\(\.[0-9]\+\)\?'
     [ "${prefix}" = "-" ] && prefix=""
+    if [ "${suffix}" = rc ]; then
+        version='[0-9]\+\.[0-9]\+\.[0-9]\+-rc\.[0-9]\+'
+        suffix=""
+    fi
     git ls-remote --tags --refs "$(repo_url "${repo}").git" \
-        | sed -n "s|.*refs/tags/${prefix}\([0-9]\+\.[0-9]\+\(\.[0-9]\+\)\?\)${suffix}$|\1|p" \
+        | sed -n "s|.*refs/tags/${prefix}\(${version}\)${suffix}$|\1|p" \
         | sort -V | tail -n 1
 }
 

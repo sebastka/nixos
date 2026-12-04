@@ -16,6 +16,7 @@ let
   awscli2 = pkgs.callPackage ../../../../pkgs/awscli2 { };
   stripe-cli = pkgs.callPackage ../../../../pkgs/stripe-cli { };
   mailcore-cli = pkgs.callPackage ../../../../pkgs/mailcore-cli { };
+  ripstack = pkgs.callPackage ../../../../pkgs/ripstack { };
   domeneshop-cli = pkgs.callPackage ../../../../pkgs/domeneshop-cli { };
   bitwarden-cli = pkgs.callPackage ../../../../pkgs/bitwarden-cli { };
   bws = pkgs.callPackage ../../../../pkgs/bws { };
@@ -70,6 +71,7 @@ in
     pkgs.rclone # Cloud storage (S3, Drive...): sync, copy, mount
     stripe-cli
     mailcore-cli
+    ripstack # Fjordmail's ipstack cache: its client (ripstack lookup, ripstack check)
 
     # CI/CD
     pkgs.gh
