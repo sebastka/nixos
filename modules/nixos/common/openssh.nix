@@ -47,6 +47,12 @@ in
       LoginGraceTime = 10; # Leaves time for the Yubikey touch (sk keys)
       MaxAuthTries = 3;
       AllowTcpForwarding = lib.mkDefault "no"; # No port forwarding by default (ssh -L, -R, -D); a host can allow it (e.g. hosts/zeus)
+      # Post-quantum (hybrid) key exchanges only:
+      KexAlgorithms = [
+        "mlkem768x25519-sha256"
+        "sntrup761x25519-sha512"
+        "sntrup761x25519-sha512@openssh.com"
+      ];
     };
     extraConfig = ''
       AllowAgentForwarding no
