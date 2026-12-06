@@ -17,6 +17,10 @@ let
     theloungeIdentd
     syncthing
     ;
+  # Real-time media (./rtc): LiveKit and coturn on helios itself
+  rtcPorts = import ./rtc/ports.nix;
+  rtcTcp = "${toString rtcPorts.livekit.tcp}, ${toString rtcPorts.turn.port}";
+  rtcUdp = "${toString rtcPorts.turn.port}, ${toString rtcPorts.livekit.udpStart}-${toString rtcPorts.livekit.udpEnd}, ${toString rtcPorts.turn.relayStart}-${toString rtcPorts.turn.relayEnd}";
 
   # New TCP connections must start with a bare SYN (also drops SYN+FIN, SYN+RST, null flags: scans, mid-stream pickup)
   conntrackFirst = ''
@@ -156,6 +160,8 @@ in
           # From the cluster's nodes (./lan.nix): the servers of Zabbix (passive checks) and Stork (./stork.nix), and
           # VictoriaMetrics' scrapes (./monitoring.nix: node exporter, Kea's statistics)
           iifname "br0" ip saddr { ${clusterNodes} } ip daddr ${router} tcp dport { zabbix-agent, 8080, 9100, 9547 } accept
+          # From the cluster's nodes too: its Gateway (it terminates TLS) to LiveKit's API and lk-jwt-service (./rtc)
+          iifname "br0" ip saddr { ${clusterNodes} } ip daddr ${router} tcp dport { ${toString rtcPorts.livekit.api}, ${toString rtcPorts.jwt} } accept
           iifname "br0" ip saddr ${lanPhysicalDevices} ip daddr ${router} tcp dport ssh accept
           iifname "br0" ip daddr ${router} tcp dport { domain, domain-s } accept  # Unbound, DNS over TLS too
           iifname "br0" ip daddr ${router} udp dport domain accept
@@ -165,6 +171,12 @@ in
           iifname "tailscale0" ip protocol icmp accept
           iifname "tailscale0" ip daddr ${router} tcp dport { ssh, domain, domain-s } accept
           iifname "tailscale0" ip daddr ${router} udp dport domain accept
+
+          # Real-time media (./rtc): LiveKit's ICE over TCP and media, coturn's STUN/TURN and relays. From the WAN (the
+          # same per-source limit as its port forwards) and the LAN (its clients reach the public IP: helios' own).
+          iifname "${wan}" ct state new update @wan_new4 { ip saddr limit rate over 50/second burst 100 packets } counter drop
+          iifname { "${wan}", "br0" } tcp dport { ${rtcTcp} } accept
+          iifname { "${wan}", "br0" } udp dport { ${rtcUdp} } accept
 
           ${countDrops "input"}
         }
@@ -195,6 +207,9 @@ in
 
         chain output {
           type filter hook output priority filter; policy accept;
+          # coturn (./rtc) relays to no private address, whatever its configuration: to the LAN and helios itself,
+          # replies to its clients only
+          meta skuid ${toString config.ids.uids.turnserver} ct state new ip daddr { 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16 } counter drop
         }
       '';
     };

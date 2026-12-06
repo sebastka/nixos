@@ -16,6 +16,8 @@ in
         "captcha"
         "git"
         "ldap"
+        "livekit"
+        "livekit-jwt"
         "mas"
         "matrix"
         "mta-sts"

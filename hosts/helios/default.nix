@@ -44,6 +44,7 @@
     ./monitoring.nix
     ./port-latency.nix
     ./tailscale.nix
+    ./rtc
     ../../modules/nixos/common
     ../../modules/nixos/server
   ];
