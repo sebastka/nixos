@@ -206,16 +206,8 @@ in
       denied-peer-ip=198.51.100.0-198.51.100.255
       denied-peer-ip=203.0.113.0-203.0.113.255
       denied-peer-ip=224.0.0.0-255.255.255.255
-      # IPv6's special ranges, not all of IPv6: such a range also covers every IPv4 peer (as ::ffff:a.b.c.d)
-      denied-peer-ip=::-::1
-      denied-peer-ip=64:ff9b::-64:ff9b::ffff:ffff
-      denied-peer-ip=64:ff9b:1::-64:ff9b:1:ffff:ffff:ffff:ffff:ffff
-      denied-peer-ip=100::-100::ffff:ffff:ffff:ffff
-      denied-peer-ip=2001::-2001:1ff:ffff:ffff:ffff:ffff:ffff:ffff
-      denied-peer-ip=2001:db8::-2001:db8:ffff:ffff:ffff:ffff:ffff:ffff
-      denied-peer-ip=2002::-2002:ffff:ffff:ffff:ffff:ffff:ffff:ffff
-      denied-peer-ip=fc00::-fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
-      denied-peer-ip=fe80::-febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+      # No IPv6 range: coturn matches each against every IPv4 peer too (all would be denied). IPv6 peers: none, by
+      # helios' output chain (../firewall.nix)
     '';
   };
   # The secret through systemd (read as root): its preStart, which reads it, runs as turnserver
