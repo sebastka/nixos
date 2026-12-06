@@ -17,7 +17,10 @@
 #
 # Secrets (secrets/helios.sops.yaml):
 # - rtc-livekit-key: "lk-jwt-service: <secret>" (LiveKit's API key, shared with lk-jwt-service)
-# - rtc-turn-secret: coturn's shared secret, also Synapse's turn_shared_secret (sebastka/homelab)
+# - rtc-turn-secret: coturn's shared secret, also Synapse's turn_shared_secret (sebastka/homelab), and LiveKit's for the
+#   credentials it hands out (rtc.turn_servers)
+# - rtc-jwt-registration: lk-jwt-service's application service registration (YAML), the same file as Synapse's
+#   (sebastka/homelab: synapse-appservices)
 let
   ports = import ./ports.nix;
   wan = "enp1s0";
@@ -34,7 +37,14 @@ in
     };
     rtc-turn-secret = {
       sopsFile = helios;
-      restartUnits = [ "coturn.service" ];
+      restartUnits = [
+        "coturn.service"
+        "livekit.service"
+      ];
+    };
+    rtc-jwt-registration = {
+      sopsFile = helios;
+      restartUnits = [ "lk-jwt-service.service" ];
     };
   };
 
@@ -50,9 +60,32 @@ in
         port_range_end = ports.livekit.udpEnd;
         use_external_ip = false; # The public IP is helios' own
         interfaces.includes = [ wan ]; # Its candidates: the public IP only, also for LAN clients
+        # coturn below as the fallback, for clients whose network lets neither the media range nor 7881 out (UDP or
+        # TCP 3478): each gets a short-lived credential signed with coturn's secret. Its relays reach LiveKit at the
+        # public IP, helios' own (coturn's denied-peer-ip and helios' output chain only refuse private addresses).
+        turn_servers = [
+          {
+            host = "turn.karlsen.fr";
+            port = ports.turn.port;
+            protocol = "udp";
+            secret_file = "/run/credentials/livekit.service/turn-secret";
+          }
+          {
+            host = "turn.karlsen.fr";
+            port = ports.turn.port;
+            protocol = "tcp";
+            secret_file = "/run/credentials/livekit.service/turn-secret";
+          }
+        ];
       };
-      room.auto_create = false; # Created by lk-jwt-service only, for the full-access homeservers' users
-      turn.enabled = false; # coturn below, and ICE over TCP for clients without UDP
+      room.auto_create = false; # Created by lk-jwt-service only, for karlsen.fr's users
+      turn.enabled = false; # coturn instead (rtc.turn_servers)
+      # Participants joining and leaving, for lk-jwt-service's delayed leave events (MSC4140): a call's membership
+      # removed when a client vanishes. Signed with this key, lk-jwt-service's (rtc-livekit-key).
+      webhook = {
+        api_key = "lk-jwt-service";
+        urls = [ "http://127.0.0.1:${toString ports.jwt}/sfu_webhook" ];
+      };
     };
   };
 
@@ -62,10 +95,23 @@ in
     keyFile = config.sops.secrets.rtc-livekit-key.path;
     port = ports.jwt;
   };
+  # An application service of karlsen.fr's Synapse (MSC4195): Synapse forwards its clients' token requests
+  # (/rtc/livekit, MSC4512) here through nginx, and vouches for room membership (MSC4502). Running without is
+  # deprecated. It reaches Synapse through karlsen.fr's .well-known (Unbound: the cluster's ingress).
   systemd.services.lk-jwt-service.environment = {
     LIVEKIT_JWT_BIND = lib.mkForce "127.0.0.1:${toString ports.jwt}";
-    LIVEKIT_FULL_ACCESS_HOMESERVERS = "karlsen.fr"; # Only its users may create rooms; others may join them
+    LIVEKIT_HS_SERVER_NAME = "karlsen.fr";
+    LIVEKIT_AS_REGISTRATION_FILE = "/run/credentials/lk-jwt-service.service/registration";
+    # Only its users may create rooms; others may join them. Also what lets the legacy endpoints (/sfu/get,
+    # /get_token: older clients, through livekit_service_url) check room membership: karlsen.fr alone
+    LIVEKIT_FULL_ACCESS_HOMESERVERS = "karlsen.fr";
   };
+  systemd.services.lk-jwt-service.serviceConfig.LoadCredential = [
+    "registration:${config.sops.secrets.rtc-jwt-registration.path}"
+  ];
+  systemd.services.livekit.serviceConfig.LoadCredential = [
+    "turn-secret:${config.sops.secrets.rtc-turn-secret.path}"
+  ];
 
   # Both names on one certificate of their own (Let's Encrypt, DNS-01 as ../acme.nix's): not the wildcard, whose key
   # Unbound holds
