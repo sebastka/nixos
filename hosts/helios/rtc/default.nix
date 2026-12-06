@@ -187,7 +187,8 @@ in
 
   # TURN for 1:1 calls (Synapse's turn_uris, with its shared secret) and LiveKit's fallback: UDP, TCP and TLS. TLS 1.3
   # with its 256-bit ciphers; its key exchange OpenSSL's default, ML-KEM-768 hybrid first but not required (coturn's
-  # ec-curve-name takes one classical curve only, and browsers' WebRTC may not offer ML-KEM). No DTLS: no client uses it.
+  # ec-curve-name takes one classical curve only, and browsers' WebRTC may not offer ML-KEM). No DTLS (off by default):
+  # no client uses it.
   services.coturn = {
     enable = true;
     realm = "turn.karlsen.fr";
@@ -199,7 +200,6 @@ in
     tls-listening-port = ports.turn.tls;
     cert = "/run/credentials/coturn.service/cert.pem";
     pkey = "/run/credentials/coturn.service/key.pem";
-    no-dtls = true;
     no-tcp-relay = true;
     no-cli = true;
     extraConfig = ''
