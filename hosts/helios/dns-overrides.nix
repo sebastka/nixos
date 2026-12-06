@@ -16,8 +16,6 @@ in
         "captcha"
         "git"
         "ldap"
-        "livekit"
-        "livekit-jwt"
         "mas"
         "matrix"
         "mta-sts"
@@ -39,10 +37,12 @@ in
     };
   };
 
-  # Names answered with a cluster service's own LoadBalancer rather than the ingress (their zones above are
-  # transparent: no local-zone of their own needed)
+  # Names answered with another address than the ingress: a cluster service's own LoadBalancer, or the router (their
+  # zones above are transparent: no local-zone of their own needed)
   serviceOverrides = {
     "sync.karlsen.fr" = lan.vips.syncthing; # Syncthing (TCP and QUIC 22000)
+    "livekit.karlsen.fr" = lan.router; # LiveKit (./rtc): its nginx
+    "livekit-jwt.karlsen.fr" = lan.router;
   };
 
   fqdn = zone: name: if name == "" then "${zone}." else "${name}.${zone}.";

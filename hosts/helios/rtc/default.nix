@@ -11,14 +11,14 @@
 # no private address: its denied-peer-ip, and helios' output chain for its user (../firewall.nix), so it can't reach
 # the LAN or helios' own services.
 #
-# LiveKit's API and lk-jwt-service listen on the LAN side only, for the cluster's Gateway (it terminates TLS:
-# livekit.karlsen.fr, livekit-jwt.karlsen.fr). Media and TURN on the public IP (../firewall.nix).
+# LiveKit's API and lk-jwt-service listen on localhost, behind nginx: TLS on its own port (./ports.nix), with its own
+# certificate, for livekit.karlsen.fr and livekit-jwt.karlsen.fr. The LAN reaches them at the router's address
+# (../dns-overrides.nix). Media and TURN on the public IP (../firewall.nix).
 #
 # Secrets (secrets/helios.sops.yaml):
 # - rtc-livekit-key: "lk-jwt-service: <secret>" (LiveKit's API key, shared with lk-jwt-service)
 # - rtc-turn-secret: coturn's shared secret, also Synapse's turn_shared_secret (sebastka/homelab)
 let
-  lan = import ../lan.nix;
   ports = import ./ports.nix;
   wan = "enp1s0";
   helios = ../../../secrets/helios.sops.yaml;
@@ -43,7 +43,7 @@ in
     keyFile = config.sops.secrets.rtc-livekit-key.path;
     settings = {
       port = ports.livekit.api;
-      bind_addresses = [ lan.router ];
+      bind_addresses = [ "127.0.0.1" ];
       rtc = {
         tcp_port = ports.livekit.tcp;
         port_range_start = ports.livekit.udpStart;
@@ -58,13 +58,72 @@ in
 
   services.lk-jwt-service = {
     enable = true;
-    livekitUrl = "wss://livekit.karlsen.fr";
+    livekitUrl = "wss://livekit.karlsen.fr:${toString ports.https}";
     keyFile = config.sops.secrets.rtc-livekit-key.path;
     port = ports.jwt;
   };
   systemd.services.lk-jwt-service.environment = {
-    LIVEKIT_JWT_BIND = lib.mkForce "${lan.router}:${toString ports.jwt}";
+    LIVEKIT_JWT_BIND = lib.mkForce "127.0.0.1:${toString ports.jwt}";
     LIVEKIT_FULL_ACCESS_HOMESERVERS = "karlsen.fr"; # Only its users may create rooms; others may join them
+  };
+
+  # Both names on one certificate of their own (Let's Encrypt, DNS-01 as ../acme.nix's): not the wildcard, whose key
+  # Unbound holds
+  security.acme.certs."livekit.karlsen.fr" = {
+    extraDomainNames = [ "livekit-jwt.karlsen.fr" ];
+    inherit (config.security.acme.certs."karlsen.fr") dnsProvider dnsResolver credentialFiles;
+    group = config.services.nginx.group;
+    keyType = "ec384";
+  };
+
+  services.nginx = {
+    enable = true;
+    recommendedProxySettings = true;
+    # Post-quantum and strongest only, no fallback (not recommendedTlsSettings): TLS 1.3, its 256-bit ciphers, and the
+    # ML-KEM-768 hybrid key exchange. No HTTP/3: LiveKit's signalling, a WebSocket, can't use it.
+    sslProtocols = "TLSv1.3";
+    sslCiphers = null; # TLS 1.2's: Ciphersuites below
+    appendHttpConfig = ''
+      ssl_conf_command Groups X25519MLKEM768;
+      ssl_conf_command Ciphersuites TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256;
+      ssl_session_cache shared:SSL:10m;
+      ssl_session_timeout 1d;
+      ssl_session_tickets off;
+
+      # Per client: the token requests, and LiveKit's (its signalling WebSocket is a single request)
+      limit_req_zone $binary_remote_addr zone=rtc:10m rate=5r/s;
+      limit_req_status 429;
+    '';
+    virtualHosts =
+      let
+        listen = [
+          {
+            addr = "0.0.0.0";
+            port = ports.https;
+            ssl = true;
+          }
+        ];
+        proxy = port: {
+          inherit listen;
+          onlySSL = true;
+          useACMEHost = "livekit.karlsen.fr";
+          locations."/" = {
+            proxyPass = "http://127.0.0.1:${toString port}";
+            proxyWebsockets = true;
+            extraConfig = "limit_req zone=rtc burst=20 nodelay;";
+          };
+        };
+      in
+      {
+        "livekit.karlsen.fr" = proxy ports.livekit.api;
+        "livekit-jwt.karlsen.fr" = proxy ports.jwt;
+        # Any other name: the handshake refused
+        "_" = {
+          inherit listen;
+          default = true;
+          rejectSSL = true;
+        };
+      };
   };
 
   # TURN for 1:1 calls (Synapse's turn_uris, with its shared secret): UDP and TCP, no TLS (443 is the Gateway's; the
@@ -109,7 +168,8 @@ in
     "turn-secret:${config.sops.secrets.rtc-turn-secret.path}"
   ];
 
-  # Not the tailnet: the WAN (clients, other homeservers), the LAN (the Gateway, LAN clients) and loopback (DNS)
+  # Not the tailnet: the WAN (clients), the LAN (its clients) and loopback (DNS, nginx). nginx: the tailnet too (its
+  # clients get the router's address, ../dns-overrides.nix), only to proxy to localhost.
   systemd.services.livekit.serviceConfig.RestrictNetworkInterfaces = [
     "lo"
     wan
@@ -124,6 +184,12 @@ in
     "lo"
     wan
     "br0"
+  ];
+  systemd.services.nginx.serviceConfig.RestrictNetworkInterfaces = [
+    "lo"
+    wan
+    "br0"
+    "tailscale0"
   ];
 
   # The WAN's address (the ISP's DHCP: dynamic) is what LiveKit and coturn advertise, read at their start: restarted
