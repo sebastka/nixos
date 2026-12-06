@@ -19,7 +19,7 @@ let
     ;
   # Real-time media (./rtc): LiveKit and coturn on helios itself
   rtcPorts = import ./rtc/ports.nix;
-  rtcTcp = "${toString rtcPorts.https}, ${toString rtcPorts.livekit.tcp}, ${toString rtcPorts.turn.port}";
+  rtcTcp = "${toString rtcPorts.https}, ${toString rtcPorts.livekit.tcp}, ${toString rtcPorts.turn.port}, ${toString rtcPorts.turn.tls}";
   rtcUdp = "${toString rtcPorts.turn.port}, ${toString rtcPorts.livekit.udpStart}-${toString rtcPorts.livekit.udpEnd}, ${toString rtcPorts.turn.relayStart}-${toString rtcPorts.turn.relayEnd}";
 
   # New TCP connections must start with a bare SYN (also drops SYN+FIN, SYN+RST, null flags: scans, mid-stream pickup)
@@ -171,7 +171,7 @@ in
           iifname "tailscale0" ip daddr ${router} udp dport domain accept
           iifname "tailscale0" ip daddr ${router} tcp dport ${toString rtcPorts.https} accept  # LiveKit's nginx (./rtc)
 
-          # Real-time media (./rtc): LiveKit's HTTPS (nginx), ICE over TCP and media, coturn's STUN/TURN and relays. From the WAN (the
+          # Real-time media (./rtc): LiveKit's HTTPS (nginx), ICE over TCP and media, coturn's STUN/TURN (TLS too) and relays. From the WAN (the
           # same per-source limit as its port forwards) and the LAN (its clients reach the public IP: helios' own).
           iifname "${wan}" ct state new update @wan_new4 { ip saddr limit rate over 50/second burst 100 packets } counter drop
           iifname { "${wan}", "br0" } tcp dport { ${rtcTcp} } accept

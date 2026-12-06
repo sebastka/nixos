@@ -61,7 +61,7 @@ in
         use_external_ip = false; # The public IP is helios' own
         interfaces.includes = [ wan ]; # Its candidates: the public IP only, also for LAN clients
         # coturn below as the fallback, for clients whose network lets neither the media range nor 7881 out (UDP or
-        # TCP 3478): each gets a short-lived credential signed with coturn's secret. Its relays reach LiveKit at the
+        # TCP 3478, TLS 5349): each gets a short-lived credential signed with coturn's secret. Its relays reach LiveKit at the
         # public IP, helios' own (coturn's denied-peer-ip and helios' output chain only refuse private addresses).
         turn_servers = [
           {
@@ -74,6 +74,12 @@ in
             host = "turn.karlsen.fr";
             port = ports.turn.port;
             protocol = "tcp";
+            secret_file = "/run/credentials/livekit.service/turn-secret";
+          }
+          {
+            host = "turn.karlsen.fr";
+            port = ports.turn.tls;
+            protocol = "tls";
             secret_file = "/run/credentials/livekit.service/turn-secret";
           }
         ];
@@ -172,8 +178,16 @@ in
       };
   };
 
-  # TURN for 1:1 calls (Synapse's turn_uris, with its shared secret): UDP and TCP, no TLS (443 is the Gateway's; the
-  # media is end-to-end encrypted anyway)
+  # TURN/TLS's certificate, of its own (DNS-01 as ../acme.nix's), read through systemd (below)
+  security.acme.certs."turn.karlsen.fr" = {
+    inherit (config.security.acme.certs."karlsen.fr") dnsProvider dnsResolver credentialFiles;
+    keyType = "ec384";
+    reloadServices = [ "coturn.service" ]; # A restart: it reads the certificate at its start only
+  };
+
+  # TURN for 1:1 calls (Synapse's turn_uris, with its shared secret) and LiveKit's fallback: UDP, TCP and TLS. TLS 1.3
+  # with its 256-bit ciphers; its key exchange OpenSSL's default, ML-KEM-768 hybrid first but not required (coturn's
+  # ec-curve-name takes one classical curve only, and browsers' WebRTC may not offer ML-KEM). No DTLS: no client uses it.
   services.coturn = {
     enable = true;
     realm = "turn.karlsen.fr";
@@ -182,11 +196,15 @@ in
     listening-port = ports.turn.port;
     min-port = ports.turn.relayStart;
     max-port = ports.turn.relayEnd;
-    no-tls = true;
+    tls-listening-port = ports.turn.tls;
+    cert = "/run/credentials/coturn.service/cert.pem";
+    pkey = "/run/credentials/coturn.service/key.pem";
     no-dtls = true;
     no-tcp-relay = true;
     no-cli = true;
     extraConfig = ''
+      no-tlsv1_2
+      cipher-list=TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256
       fingerprint
       no-multicast-peers
       no-software-attribute
@@ -210,10 +228,17 @@ in
       # helios' output chain (../firewall.nix)
     '';
   };
-  # The secret through systemd (read as root): its preStart, which reads it, runs as turnserver
-  systemd.services.coturn.serviceConfig.LoadCredential = [
-    "turn-secret:${config.sops.secrets.rtc-turn-secret.path}"
-  ];
+  # The secret and certificate through systemd (read as root): its preStart, which reads the secret, runs as turnserver
+  systemd.services.coturn = {
+    serviceConfig.LoadCredential = [
+      "turn-secret:${config.sops.secrets.rtc-turn-secret.path}"
+      "cert.pem:${config.security.acme.certs."turn.karlsen.fr".directory}/fullchain.pem"
+      "key.pem:${config.security.acme.certs."turn.karlsen.fr".directory}/key.pem"
+    ];
+    # The certificate (self-signed until Let's Encrypt's arrives) must exist
+    wants = [ "acme-turn.karlsen.fr.service" ];
+    after = [ "acme-turn.karlsen.fr.service" ];
+  };
 
   # Not the tailnet: the WAN (clients), the LAN (its clients) and loopback (DNS, nginx). nginx: the tailnet too (its
   # clients get the router's address, ../dns-overrides.nix), only to proxy to localhost.

@@ -13,6 +13,7 @@
   https = 7443;
   turn = {
     port = 3478; # coturn: STUN and TURN, UDP and TCP
+    tls = 5349; # coturn: TURN over TLS (TCP), for networks that block 3478 but let TLS out. Not 443: the Gateway's
     # Relayed media (UDP): one port per allocation
     relayStart = 49152;
     relayEnd = 49251;
