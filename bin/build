@@ -17,9 +17,32 @@ test -f "hosts/${host}/default.nix" || {
     exit 1
 }
 
+# The host's job in the "Binary cache" workflow (.github/workflows/cache.yaml) for HEAD: unless it succeeded, what it
+# didn't push is built here, so ask first. Not checked (a warning) without gh or GitHub.
+check_cache() {
+    local sha out url status answer
+    sha="$(git rev-parse HEAD)"
+    command -v gh >/dev/null || { echo "gh not found: binary cache not checked" >&2; return 0; }
+    out="$(gh run list --workflow cache.yaml --commit "${sha}" --limit 1 --json url,databaseId \
+        --jq '.[0] | select(.) | "\(.url) \(.databaseId)"')" || { echo "GitHub unreachable: binary cache not checked" >&2; return 0; }
+    if [ -n "${out}" ]; then
+        url="${out% *}"
+        status="$(gh run view "${out#* }" --json jobs --jq ".jobs[] | select(.name | startswith(\"build (${host},\"))
+            | if .status == \"completed\" then .conclusion else .status end")" || {
+            echo "GitHub unreachable: binary cache not checked" >&2
+            return 0
+        }
+    fi
+    [ "${status:-}" = success ] && return 0
+    echo "Binary cache: ${host}'s job for ${sha:0:7} is ${status:-missing} ${url:-(no run)}" >&2
+    read -r -p "Build anyway? [y/N] " answer </dev/tty
+    [[ "${answer}" = [yY] ]] || exit 1
+}
+
 # Use what is on origin/master (fast-forward only: stops if local commits diverge)
 if [ "$(git branch --show-current)" = master ]; then
     git pull --ff-only origin master
+    check_cache
 else
     echo "Not on master: skipping git pull" >&2
 fi
