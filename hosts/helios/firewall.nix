@@ -248,6 +248,8 @@ in
 
         chain output {
           type filter hook output priority filter; policy accept;
+          # coturn (./rtc) relays to no IPv6 peer (no IPv6 from the ISP): replies to its clients only
+          meta skuid ${toString config.ids.uids.turnserver} ct state new counter drop
         }
       '';
     };
