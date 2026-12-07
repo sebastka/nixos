@@ -9,6 +9,11 @@ let
     lib.attrNames (lib.filterAttrs (_: type: type == "directory") (builtins.readDir hostsDir))
   )) (host: lib.trim (builtins.readFile (publicKeyFile host)));
 
+  # A host's other names, trusted too: in tailnets it joined
+  extraHostNames = {
+    zeus = [ "zeus.sable-hamal.ts.net" ]; # The work tailnet
+  };
+
   mldsa44Key = "/etc/ssh/ssh_host_mldsa44_ed25519_key";
   hostSecrets = ../../../secrets + "/${config.networking.hostName}.sops.yaml";
 in
@@ -25,7 +30,8 @@ in
     hostNames = [
       host
       "${host}.home.karlsen.fr"
-    ];
+    ]
+    ++ extraHostNames.${host} or [ ];
     inherit publicKey;
   }) publicHostKeys;
 
