@@ -81,6 +81,9 @@ in
         # for the work servers (and GitHub's work account, programs.git.includes above)
         home.file.".ssh/key/inboxcom.id_ed25519_gpg.pub".source = ./keys/inboxcom.id_ed25519_gpg.pub;
         # programs.ssh.settings."*.fjordmail.no".IdentityFile = "~/.ssh/key/inboxcom.id_ed25519_gpg.pub";
+        # zeus on the work tailnet: the work key first (IdentityFile adds up: the personal one, ./home.nix, next)
+        programs.ssh.settings."zeus.sable-hamal.ts.net".IdentityFile =
+          "~/.ssh/key/inboxcom.id_ed25519_gpg.pub";
 
         # Work SSH hosts and their keys (secrets above), next to the personal ones (./home.nix)
         home.file.".ssh/config.d/work.conf".source =
