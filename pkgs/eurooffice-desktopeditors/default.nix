@@ -82,6 +82,7 @@ buildFHSEnv {
       gst_all_1.gst-plugins-ugly
       gst_all_1.gstreamer
       gtk3
+      harfbuzz
       krb5
       libdrm
       libGL
@@ -93,6 +94,7 @@ buildFHSEnv {
       libx11
       libxcb
       libxcb-cursor
+      libxcb-util
       libxcb-image
       libxcb-keysyms
       libxcb-render-util
