@@ -161,10 +161,12 @@ else
 fi
 
 # 3. Age key and Secure Boot keys
-# sops-nix's post-quantum age key (sops.age.keyFile, modules/nixos/common): the host's recipient in .sops.yaml. Its SSH
-# host key is one of its secrets, installed by sops-nix at first boot.
-sudo install -d -m 700 "${root}/var/lib/sops-nix"
-write_secret "${tmp}/age.json" age_key "${root}/var/lib/sops-nix/key.txt"
+# sops-nix's post-quantum age key, where the host reads it (sops.age.keyFile: /var/lib/sops-nix, or /persist with
+# impermanence): the host's recipient in .sops.yaml. Its SSH host key is one of its secrets, installed by sops-nix at
+# first boot.
+age_key_file="$(${nix} eval --raw ".#nixosConfigurations.${host}.config.sops.age.keyFile")"
+sudo install -d -m 700 "${root}$(dirname "${age_key_file}")"
+write_secret "${tmp}/age.json" age_key "${root}${age_key_file}"
 
 if test -f "${tmp}/sb.json"; then
     # Same layout as `sbctl create-keys`, at boot.lanzaboote.pkiBundle

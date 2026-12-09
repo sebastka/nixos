@@ -33,6 +33,7 @@
   imports = [
     ./hardware-configuration.nix
     ./disko.nix
+    ./impermanence.nix
     ./network.nix
     ./firewall.nix
     ./dhcp.nix
