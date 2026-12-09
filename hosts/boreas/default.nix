@@ -33,6 +33,7 @@
     nixos-apple-silicon.nixosModules.apple-silicon-support
     ./hardware-configuration.nix
     ./disko.nix
+    ./impermanence.nix
     ../../modules/nixos/common
     ../../modules/nixos/desktop
     ../../modules/nixos/plasma

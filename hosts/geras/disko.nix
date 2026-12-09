@@ -75,7 +75,7 @@
                   swap.swapfile.size = "16G";
                 };
               };
-              # Empty snapshot of @root, restored on each boot by ./impermanence.nix once re-enabled.
+              # Empty snapshot of @root (unused)
               postCreateHook = ''
                 MNTPOINT=$(mktemp -d)
                 mount -t btrfs -o subvol=/ /dev/mapper/cryptroot "$MNTPOINT"

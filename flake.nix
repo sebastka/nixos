@@ -194,6 +194,7 @@
             sops-nix
             nixos-apple-silicon
             disko
+            impermanence
             ;
           pkgs-unstable = mkPkgsUnstable "aarch64-linux";
         };

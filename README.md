@@ -10,9 +10,9 @@ NixOS configuration (flake) for my machines, with home-manager for the user envi
 | Host | Hardware | Role | Disk and boot |
 |---|---|---|---|
 | `geras` | Dell XPS 15 7590 (x86_64) | Desktop (KDE Plasma) | LUKS, unlocked by the Yubikey (FIDO2); Secure Boot |
-| `zeus` | Tower: Gigabyte X570 AORUS XTREME, Ryzen 9 5950X, Radeon RX 6800 XT (x86_64) | Desktop (KDE Plasma), dual boot with Windows | LUKS, unlocked by the TPM; Secure Boot |
-| `boreas` | MacBook Pro 14" 2021, M1 Pro (j314s; aarch64, Asahi) | Desktop (KDE Plasma), dual boot with macOS | LUKS, unlocked by the Yubikey (FIDO2) |
-| `helios` | Protectli FW6: i5-8250U, 16 GB, 6x I211 (x86_64) | Router: NAT and firewall (with the homelab's CrowdSec decisions), DHCP (Kea, with the Stork agent), DNS (Unbound, NSD), Tailscale subnet router, wake-on-LAN | Not encrypted (no TPM, unattended boots); legacy BIOS |
+| `zeus` | Tower: Gigabyte X570 AORUS XTREME, Ryzen 9 5950X, Radeon RX 6800 XT (x86_64) | Desktop (KDE Plasma), dual boot with Windows | LUKS, unlocked by the TPM; Secure Boot; `/` on tmpfs, its state in `/persist` (impermanence) |
+| `boreas` | MacBook Pro 14" 2021, M1 Pro (j314s; aarch64, Asahi) | Desktop (KDE Plasma), dual boot with macOS | LUKS, unlocked by the Yubikey (FIDO2); `/` on tmpfs, its state in `/persist` (impermanence) |
+| `helios` | Protectli FW6: i5-8250U, 16 GB, 6x I211 (x86_64) | Router: NAT and firewall (with the homelab's CrowdSec decisions), DHCP (Kea, with the Stork agent), DNS (Unbound, NSD), Tailscale subnet router, wake-on-LAN | Not encrypted (no TPM, unattended boots); legacy BIOS; `/` on tmpfs, its state in `/persist` (impermanence) |
 | `file` | KubeVirt VM on hera, in the homelab cluster (x86_64) | Server: NFS (hera's passed-through NVMe), off-site backups (Kopia, to Hetzner) | `/` on tmpfs, its state in `/persist` (impermanence); disk image on hera's NVMe; UEFI |
 
 The servers (`helios`, `file`) also run the Zabbix agent, send metrics and logs to the homelab, and upgrade themselves nightly (see Automation).
@@ -23,7 +23,7 @@ Each host's install steps are at the top of its `hosts/<host>/default.nix`.
 
 ```
 flake.nix              Inputs, hosts (nixosConfigurations), pkgs/ as packages and checks, devShell
-hosts/<host>/          Per-host configuration (hardware, disko; file: impermanence; helios: the router's services)
+hosts/<host>/          Per-host configuration (hardware, disko, impermanence (all but geras); helios: the router's services)
 modules/nixos/
   common/              Every host: nix, boot, locale and keyboard, sops-nix, users (email and picture), OpenSSH server
   desktop/             Desktops: PipeWire, NetworkManager (Wi-Fi from sops), GnuPG (also the SSH agent), Tailscale,
@@ -240,7 +240,7 @@ Chromium uses the Secret Service on every desktop environment (`--password-store
 
 - **Hibernation after a kernel update:** reboot before hibernating. Otherwise the next boot starts the new kernel, which refuses the hibernation image of the old one, and the session is lost.
 - **NVIDIA dGPU on geras:** powered off by kernel runtime PM (no driver bound, see `hosts/geras/default.nix`). Never combine it with bbswitch: both at boot froze the machine.
-- **Impermanence:** only on file (`hosts/file/impermanence.nix`). geras' `hosts/geras/impermanence.nix` is an old, untested draft, disabled.
+- **Impermanence:** a path added to a host's `impermanence.nix` starts empty: copy its current state into `/persist` before the reboot that mounts it. Not on geras.
 - **Copilot in VS Code:** its CLI sessions watch `~/.copilot/session-state` (hard-coded), so they may recreate `~/.copilot`, and miss sessions in `COPILOT_HOME`.
 - **boreas's Wi-Fi:** its firmware (Broadcom BCM4387, `brcmfmac`) stops answering during sustained transfers on the 5 GHz network ("Timeout on response for query command"), until the driver is reloaded: `sudo modprobe -r brcmfmac_wcc brcmfmac && sudo modprobe brcmfmac`. Neither power saving off nor `brcmfmac.roamoff=1` helped; the 2.4 GHz network held (at ~20 MB/s). Syncthing is limited to ~20 MB/s on boreas meanwhile.
 - **Default apps:** `~/.config/mimeapps.list` comes from home-manager, read-only: "Always open with" and apps' "set as default" don't save; set them in the module of the app (`xdg.mimeApps.defaultApplications`).

@@ -6,7 +6,8 @@
   # Only the "nixos" partition, made by hand in the space Fedora left (see ./default.nix): the rest of the disk is
   # Apple's (boot and recovery containers, macOS) and the ESP made by the Asahi installer (./hardware-configuration.nix).
   # disko only formats this partition: its wipe step only applies to whole disks.
-  # Layout: single LUKS container holding BTRFS subvolumes (swapfile included, so one passphrase), as on geras.
+  # Layout: single LUKS container holding BTRFS subvolumes (swapfile included, so one passphrase); / a tmpfs
+  # (./impermanence.nix).
   disko.devices.disk.main = {
     type = "disk";
     device = "/dev/disk/by-partlabel/nixos";
@@ -26,13 +27,6 @@
         type = "btrfs";
         extraArgs = [ "-f" ];
         subvolumes = {
-          "@root" = {
-            mountpoint = "/";
-            mountOptions = [
-              "compress=zstd"
-              "noatime"
-            ];
-          };
           "@home" = {
             mountpoint = "/home";
             mountOptions = [
@@ -59,14 +53,16 @@
             swap.swapfile.size = "16G";
           };
         };
-        # Empty snapshot of @root, for impermanence later (as on geras)
-        postCreateHook = ''
-          MNTPOINT=$(mktemp -d)
-          mount -t btrfs -o subvol=/ /dev/mapper/cryptroot "$MNTPOINT"
-          trap 'umount "$MNTPOINT"; rm -rf "$MNTPOINT"' EXIT
-          btrfs subvolume snapshot -r "$MNTPOINT/@root" "$MNTPOINT/@root-blank"
-        '';
       };
     };
+  };
+
+  # Emptied at every boot (./impermanence.nix). Only what is written there takes RAM.
+  disko.devices.nodev."/" = {
+    fsType = "tmpfs";
+    mountOptions = [
+      "size=4G"
+      "mode=755"
+    ];
   };
 }

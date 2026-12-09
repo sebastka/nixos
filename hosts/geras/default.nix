@@ -7,7 +7,6 @@
     ./disko.nix
     ./display.nix
     ../../modules/nixos/secure-boot.nix
-    # ./impermanence.nix
     ../../modules/nixos/common
     ../../modules/nixos/desktop
     ../../modules/nixos/plasma
