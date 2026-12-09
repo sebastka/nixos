@@ -96,6 +96,15 @@
   # Sigstore (cosign): TUF trust data instead of ~/.sigstore
   home.sessionVariables.TUF_ROOT = "${config.xdg.dataHome}/sigstore/root";
 
+  # The session variables (above and other modules') for systemd's user environment too (environment.d), not only for
+  # shells: what is started from the desktop or by user services (VS Code, its terminals, tasks and language servers)
+  # gets them, and doesn't write to ~/.cargo, ~/go... GNUPGHOME there also gives home-manager's set-SSH_AUTH_SOCK
+  # service (gpg-agent's SSH support) the agent's actual socket, for the whole session. Not values with a command
+  # ($(...): MAKEFLAGS): environment.d only expands $VAR, so those stay in shells.
+  systemd.user.sessionVariables = lib.filterAttrs (
+    _: value: !lib.hasInfix "$(" (toString value)
+  ) config.home.sessionVariables;
+
   # Delete cache files unused for 30 days (systemd-tmpfiles-clean.timer, daily): caches survive reboots,
   # without growing forever. Not a tmpfs: npm, browsers, Nix... caches are several GB, and would start cold.
   # Not Nix's cache: its fetched inputs are a git repository (tarball-cache-v2), whose old objects newer ones still need
