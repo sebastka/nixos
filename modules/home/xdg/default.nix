@@ -93,6 +93,9 @@
   # Python 3.13+ REPL history instead of ~/.python_history
   home.sessionVariables.PYTHON_HISTORY = "${config.xdg.stateHome}/python_history";
 
+  # Linux perf: its build-ID cache (profiled binaries' debug info, from perf record) instead of ~/.debug
+  home.sessionVariables.PERF_BUILDID_DIR = "${config.xdg.cacheHome}/perf";
+
   # Sigstore (cosign): TUF trust data instead of ~/.sigstore
   home.sessionVariables.TUF_ROOT = "${config.xdg.dataHome}/sigstore/root";
 
