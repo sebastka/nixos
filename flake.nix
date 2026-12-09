@@ -131,6 +131,7 @@
             home-manager
             sops-nix
             disko
+            impermanence
             lanzaboote
             ;
           pkgs-unstable = mkPkgsUnstable "x86_64-linux";

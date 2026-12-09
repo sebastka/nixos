@@ -4,7 +4,8 @@
   imports = [ disko.nixosModules.disko ];
 
   # Declarative partitioning, used by bin/install-host to wipe, format and mount the disk.
-  # Layout: ESP + single LUKS container holding BTRFS subvolumes (swapfile included, so one unlock).
+  # Layout: ESP + single LUKS container holding BTRFS subvolumes (swapfile included, so one unlock); / a tmpfs
+  # (./impermanence.nix).
   # Only this disk: the Windows disks (980 PRO 500 GB and 2 TB) and their ESP are left alone (dual boot).
   disko.devices.disk.main = {
     type = "disk";
@@ -42,13 +43,6 @@
               type = "btrfs";
               extraArgs = [ "-f" ];
               subvolumes = {
-                "@root" = {
-                  mountpoint = "/";
-                  mountOptions = [
-                    "compress=zstd"
-                    "noatime"
-                  ];
-                };
                 "@home" = {
                   mountpoint = "/home";
                   mountOptions = [
@@ -75,17 +69,19 @@
                   swap.swapfile.size = "16G";
                 };
               };
-              # Empty snapshot of @root, for impermanence later (as on geras)
-              postCreateHook = ''
-                MNTPOINT=$(mktemp -d)
-                mount -t btrfs -o subvol=/ /dev/mapper/cryptroot "$MNTPOINT"
-                trap 'umount "$MNTPOINT"; rm -rf "$MNTPOINT"' EXIT
-                btrfs subvolume snapshot -r "$MNTPOINT/@root" "$MNTPOINT/@root-blank"
-              '';
             };
           };
         };
       };
     };
+  };
+
+  # Emptied at every boot (./impermanence.nix). Only what is written there takes RAM.
+  disko.devices.nodev."/" = {
+    fsType = "tmpfs";
+    mountOptions = [
+      "size=8G"
+      "mode=755"
+    ];
   };
 }

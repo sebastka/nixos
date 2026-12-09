@@ -37,6 +37,7 @@
     nixos-hardware.nixosModules.common-pc-ssd
     ./hardware-configuration.nix
     ./disko.nix
+    ./impermanence.nix
     ../../modules/nixos/secure-boot.nix
     ../../modules/nixos/common
     ../../modules/nixos/desktop
