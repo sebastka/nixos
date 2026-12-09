@@ -19,6 +19,7 @@ in
     ./battery.nix
     ./bluetooth.nix
     ./docker.nix
+    ./podman.nix
     ./fonts.nix
     ./gamepad.nix
     ./gnupg.nix
