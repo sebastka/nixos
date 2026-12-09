@@ -24,6 +24,17 @@
 let
   ports = import ./ports.nix;
   wan = "enp1s0";
+  # The WAN's IPv4 address, against the one LiveKit and coturn started with (/run/rtc-wan-address): --note records it
+  # (at their start), otherwise they are restarted when it differs
+  wanAddress = pkgs.writeShellScript "rtc-wan-address" ''
+    current=$(${pkgs.iproute2}/bin/ip -4 -j addr show dev ${wan} scope global \
+      | ${pkgs.jq}/bin/jq -r 'first(.[].addr_info[].local) // empty')
+    if [ "''${1:-}" = --note ]; then
+      echo "$current" > /run/rtc-wan-address
+    elif [ -n "$current" ] && [ "$current" != "$(cat /run/rtc-wan-address 2>/dev/null)" ]; then
+      systemctl try-restart livekit.service coturn.service
+    fi
+  '';
   helios = ../../../secrets/helios.sops.yaml;
 in
 {
@@ -239,49 +250,68 @@ in
     after = [ "acme-turn.karlsen.fr.service" ];
   };
 
-  # Not the tailnet: the WAN (clients), the LAN (its clients) and loopback (DNS, nginx). nginx: the tailnet too (its
-  # clients get the router's address, ../dns-overrides.nix), only to proxy to localhost.
-  systemd.services.livekit.serviceConfig.RestrictNetworkInterfaces = [
-    "lo"
-    wan
-    "br0"
-  ];
-  systemd.services.lk-jwt-service.serviceConfig.RestrictNetworkInterfaces = [
-    "lo"
-    wan
-    "br0"
-  ];
-  systemd.services.coturn.serviceConfig.RestrictNetworkInterfaces = [
-    "lo"
-    wan
-    "br0"
-  ];
-  systemd.services.nginx.serviceConfig.RestrictNetworkInterfaces = [
-    "lo"
-    wan
-    "br0"
-    "tailscale0"
-  ];
+  # Each service restricted to its network interfaces, started once they exist: systemd resolves their names at the
+  # service's start, and ignores those missing then (br0 and tailscale0 come up during boot). Not the tailnet: the WAN
+  # (clients), the LAN (its clients) and loopback (DNS, nginx). nginx: the tailnet too (its clients get the router's
+  # address, ../dns-overrides.nix), only to proxy to localhost. A module of its own (merged with the definitions above).
+  imports = [
+    {
+      systemd.services =
+        let
+          restrictTo =
+            interfaces:
+            let
+              devices = map (interface: "sys-subsystem-net-devices-${interface}.device") interfaces;
+            in
+            {
+              wants = devices;
+              after = devices;
+              serviceConfig.RestrictNetworkInterfaces = [ "lo" ] ++ interfaces;
+            };
+          # The WAN's address too (the ISP's DHCP, ../acme.nix), which they advertise or bind, read at their start; noted
+          # for rtc-wan-address (below)
+          withWanAddress =
+            service:
+            lib.mkMerge [
+              service
+              {
+                wants = [ "wan-online.service" ];
+                after = [ "wan-online.service" ];
+                serviceConfig.ExecStartPre = [ "+${wanAddress} --note" ];
+              }
+            ];
+        in
+        {
+          livekit = withWanAddress (restrictTo [
+            wan
+            "br0"
+          ]);
+          coturn = withWanAddress (restrictTo [
+            wan
+            "br0"
+          ]);
+          lk-jwt-service = restrictTo [
+            wan
+            "br0"
+          ];
+          nginx = restrictTo [
+            wan
+            "br0"
+            "tailscale0"
+          ];
 
-  # The WAN's address (the ISP's DHCP: dynamic) is what LiveKit and coturn advertise, read at their start: restarted
-  # when it changes
-  systemd.services.rtc-wan-address = {
-    description = "Restart LiveKit and coturn when the WAN's address changes";
-    path = [
-      pkgs.iproute2
-      pkgs.jq
-    ];
-    serviceConfig.Type = "oneshot";
-    script = ''
-      ip=$(ip -4 -j addr show dev ${wan} scope global | jq -r 'first(.[].addr_info[].local) // empty')
-      [ -n "$ip" ] || exit 0
-      f=/run/rtc-wan-address
-      if [ -f "$f" ] && [ "$(cat "$f")" != "$ip" ]; then
-        systemctl try-restart livekit.service coturn.service
-      fi
-      echo "$ip" > "$f"
-    '';
-  };
+          # LiveKit and coturn restarted when the WAN's address differs from the one they started with: it changed, or
+          # they started without one (the WAN still down after wan-online's timeout)
+          rtc-wan-address = {
+            description = "Restart LiveKit and coturn when the WAN's address changes";
+            serviceConfig = {
+              Type = "oneshot";
+              ExecStart = wanAddress;
+            };
+          };
+        };
+    }
+  ];
   systemd.timers.rtc-wan-address = {
     wantedBy = [ "timers.target" ];
     timerConfig = {
