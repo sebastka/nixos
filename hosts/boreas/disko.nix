@@ -31,7 +31,8 @@
             mountpoint = "/home";
             mountOptions = [
               "compress=zstd"
-              "noatime"
+              # relatime, not noatime: reading a file counts as using it, for ~/.cache's cleanup (modules/home/xdg)
+              "relatime"
             ];
           };
           "@nix" = {
