@@ -16,15 +16,15 @@
 # bundled libraries (X11's and xkbcommon's, from a Debian-like system) are dropped for nixpkgs' (autoPatchelfHook).
 # What the editor loads at runtime instead of linking (Vulkan, Wayland, EGL) is added to its library path.
 let
-  version = "1.7.0";
+  version = "1.8.0";
   assets = {
     x86_64-linux = {
       arch = "x86_64";
-      hash = "sha256-COTluPZRX4TRFo9rizsaTo5I+qPEsyGPsc8U/hGZToA=";
+      hash = "sha256-jc0LS+XuD7fRNiydCNdxiBTB+Y4UNyTGm0RAifB+yUU=";
     };
     aarch64-linux = {
       arch = "aarch64";
-      hash = "sha256-NBH8uABCsp+rdWWCEUEbkaI9slpGKW992TPIlJsrdHY=";
+      hash = "sha256-Mius9QQJOg9xE1fF8QLE3W0/PTkEPPKk1htlX+zUXuE=";
     };
   };
   asset =
