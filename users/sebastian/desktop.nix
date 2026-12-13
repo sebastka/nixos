@@ -89,6 +89,31 @@ in
           force = true;
         };
 
+        # Syncthing's marker in Claude Code's file history (ClaudeFileHistory, above), dated today every day: Claude Code
+        # deletes what is older than its cleanup period there (cleanupPeriodDays, 30 days by default), the marker
+        # included, and Syncthing then stops the folder ("folder marker missing"). Only touched, never created: a
+        # missing folder or marker still stops it.
+        systemd.user.services.claude-file-history-marker = {
+          Unit.Description = "Keep Syncthing's marker in Claude Code's file history recent";
+          Service = {
+            Type = "oneshot";
+            ExecStart = toString (
+              pkgs.writeShellScript "claude-file-history-marker" ''
+                marker=${lib.escapeShellArg "${config.programs.claude-code.configDir}/file-history/.stfolder"}
+                if [ -d "$marker" ]; then ${pkgs.coreutils}/bin/touch "$marker"; fi
+              ''
+            );
+          };
+        };
+        systemd.user.timers.claude-file-history-marker = {
+          Timer = {
+            OnCalendar = "daily";
+            OnStartupSec = "1min";
+            Persistent = true;
+          };
+          Install.WantedBy = [ "timers.target" ];
+        };
+
         # Projects: ~/Dev/Private (private), ~/Dev/Work (./work.nix)
         home.activation.createDevPrivate = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
           run mkdir -p ${config.home.homeDirectory}/Dev/Private
