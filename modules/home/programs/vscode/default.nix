@@ -120,6 +120,9 @@ in
   # apps at the next login (systemd user environment).
   home.file.".vscode/extensions".enable = lib.mkForce false;
   xdg.dataFile."vscode/extensions".source = config.home.file.".vscode/extensions".source;
+  # RSCode (pkgs/rscode, VS Code rebuilt in Rust, on the desktops) with the same extensions: its own directory
+  # (~/.rscode/extensions, from its data folder: it reads no VSCODE_EXTENSIONS) linked to this one
+  home.file.".rscode/extensions".source = config.home.file.".vscode/extensions".source;
   home.sessionVariables = {
     VSCODE_EXTENSIONS = "${config.xdg.dataHome}/vscode/extensions";
     VSCODE_CLI_DATA_DIR = "${config.xdg.dataHome}/vscode/cli";
