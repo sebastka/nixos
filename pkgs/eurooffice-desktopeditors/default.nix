@@ -149,7 +149,8 @@ buildFHSEnv {
   extraInstallCommands = ''
     mkdir -p $out/share
     ln -s ${unpacked}/usr/share/icons $out/share
-    cp -r ${unpacked}/usr/share/applications $out/share
+    # Its own mode, not the store's (cp -r copies the directory's, which a store with setgid directories refuses)
+    install -Dm644 ${unpacked}/usr/share/applications/euro-office-euro-office.desktop -t $out/share/applications
     substituteInPlace $out/share/applications/euro-office-euro-office.desktop \
       --replace-fail "/usr/bin/euro-office-euro-office" "$out/bin/eurooffice-desktopeditors"
   '';
