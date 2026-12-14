@@ -72,6 +72,13 @@ stdenv.mkDerivation {
     install -Dm644 rscode.png $out/share/pixmaps/rscode.png
     runHook postInstall
   '';
+  # Its webviews (extensions' panels) are drawn in offscreen GTK windows, which can't have a GL context: WebKit's DMA-BUF
+  # renderer then aborts the whole app on Wayland ("GDK is not able to create a GL context",
+  # https://github.com/rokartur/rscode/issues/494). Its frames through shared memory instead: no abort, and they draw
+  # (WEBKIT_DISABLE_DMABUF_RENDERER avoids the abort too, but leaves them blank). Remove once RSCode sets it itself.
+  preFixup = ''
+    gappsWrapperArgs+=(--set-default WEBKIT_DMABUF_RENDERER_FORCE_SHM 1)
+  '';
   postFixup = ''
     wrapGApp $out/lib/rscode/rscode
   '';
