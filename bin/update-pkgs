@@ -29,6 +29,7 @@ packages=(
     "longhorn-cli   longhorn/cli                v"
     "mailcore-cli   Fjordmail/mailcore-cli      v"
     "ripstack       Fjordmail/ripstack          v rc"
+    "rscode         rokartur/rscode             v"
     "stripe-cli     stripe/stripe-cli           v"
     "topf           postfinance/topf            v"
     "vscode-direnv-trusted sebastka/vscode-extensions direnv-trusted-v"
@@ -47,10 +48,10 @@ repo_url() {
     fi
 }
 
-# Latest stable (X.Y.Z, or X.Y as Fractal's; no pre-release) tag of a repository, without its prefix and suffix; with
+# Latest stable (X.Y.Z, or X.Y as Fractal's, or X.Y.Z.W as RSCode's; no pre-release) tag of a repository, without its prefix and suffix; with
 # suffix "rc", its latest release candidate (X.Y.Z-rc.N) instead.
 latest_version() {
-    local repo="$1" prefix="$2" suffix="${3:-}" version='[0-9]\+\.[0-9]\+\(\.[0-9]\+\)\?'
+    local repo="$1" prefix="$2" suffix="${3:-}" version='[0-9]\+\.[0-9]\+\(\.[0-9]\+\)\{0,2\}'
     [ "${prefix}" = "-" ] && prefix=""
     if [ "${suffix}" = rc ]; then
         version='[0-9]\+\.[0-9]\+\.[0-9]\+-rc\.[0-9]\+'
