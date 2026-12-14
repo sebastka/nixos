@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  pkgs-unstable,
   ...
 }:
 
@@ -38,12 +39,12 @@
           defaultCacheTtl = 36000;
           maxCacheTtl = 36000;
         };
-        # GnuPG 2.5 with FreePG's patches (pkgs/gnupg-freepg), for the user's gpg and gpg-agent only (the system's
-        # stays nixpkgs' 2.4): 2.4's agent sends the data to sign to scdaemon in one line, so it refuses more than
-        # ~476 bytes ("General error", "agent refused operation" in ssh). SSH signs the server's host key too
-        # (publickey-hostbound): an SSH certificate (*.home.karlsen.fr) is too large. 2.5 sends it in chunks.
-        # Back to pkgs.gnupg once nixpkgs ships 2.5 (with FreePG's patches).
-        programs.gpg.package = pkgs.callPackage ../../../pkgs/gnupg-freepg { };
+        # GnuPG 2.5 (nixpkgs' gnupg_25_experimental, unstable's: with FreePG's patches), for the user's gpg and
+        # gpg-agent only (the system's stays nixpkgs' 2.4): 2.4's agent sends the data to sign to scdaemon in one line,
+        # so it refuses more than ~476 bytes ("General error", "agent refused operation" in ssh). SSH signs the
+        # server's host key too (publickey-hostbound): an SSH certificate (*.home.karlsen.fr) is too large. 2.5 sends
+        # it in chunks. pkgs.gnupg once nixpkgs' default is 2.5.
+        programs.gpg.package = pkgs-unstable.gnupg_25_experimental;
 
         # The agent as a plain service started at login, which creates its own sockets (at the paths above), not
         # socket-activated by systemd: GnuPG 2.5 deprecated that (--supervised, now --deprecated-supervised, to be

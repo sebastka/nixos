@@ -9,8 +9,7 @@ cd "$(dirname "$0")/.." # Repo root
 nix="nix --extra-experimental-features nix-command --extra-experimental-features flakes"
 
 # Package directory, upstream Git repository (owner/name on GitHub, or host/owner/name elsewhere), tag prefix, and tag
-# suffix if any (gnupg-freepg: FreePG's patch series, source-<version>-freepg), or "rc" to follow release candidates
-# (X.Y.Z-rc.N tags) instead of stable releases
+# suffix if any, or "rc" to follow release candidates (X.Y.Z-rc.N tags) instead of stable releases
 packages=(
     "ansible-lint   ansible/ansible-lint        v"
     "argocd         argoproj/argo-cd            v"
@@ -20,7 +19,6 @@ packages=(
     "cilium-cli     cilium/cilium-cli           v"
     "domeneshop-cli sebastka/domeneshop-sdk     v"
     "eurooffice-desktopeditors Euro-Office/DesktopEditors v"
-    "gnupg-freepg   gitlab.com/freepg/gnupg     source- -freepg"
     "helm           helm/helm                   v"
     "kube-capacity  robscott/kube-capacity      v"
     "kubeseal       bitnami-labs/sealed-secrets v"
@@ -84,15 +82,6 @@ build_hash_mismatch() {
     echo "${hash}"
 }
 
-# FreePG's patch series for a version (gnupg-freepg): the .patch files of its tag's master-freepg/, but its GitLab CI
-# one, as the package's list lines
-freepg_patches() {
-    local version="$1"
-    curl -fsSL "https://gitlab.com/api/v4/projects/freepg%2Fgnupg/repository/tree?path=master-freepg&ref=source-${version}-freepg&per_page=100" \
-        | jq -r '.[].name | select(endswith(".patch")) | select(startswith("0001-Add-gitlab-build-toolchain") | not)' \
-        | sort | sed 's|.*|    "&"|'
-}
-
 for entry in "${packages[@]}"; do
     read -r pkg repo prefix suffix <<< "${entry}"
     file="pkgs/${pkg}/default.nix"
@@ -127,20 +116,6 @@ for entry in "${packages[@]}"; do
         hash="$(sed -n 's|.*"hash":"\([^"]*\)".*|\1|p' <<< "${prefetched}")"
         sed -i -E "/^ *${system} *= *\{ *$/,/^ *\};/ s|^( *hash = \")[^\"]*(\";)|\1${hash}\2|" "${file}"
     done
-
-    # gnupg-freepg: the new version's patch series replaces the list (FreePG adds and drops patches between versions)
-    if [ "${pkg}" = gnupg-freepg ]; then
-        if ! patches="$(freepg_patches "${latest}")" || [ -z "${patches}" ]; then
-            echo "${pkg}: no FreePG patches found for ${latest}: skipped" >&2
-            printf '%s\n' "${original}" > "${file}"
-            continue
-        fi
-        awk -v patches="${patches}" '
-            /freepgPatches = map/ { print; print patches; skip = 1; next }
-            skip && /^ *\];/ { skip = 0 }
-            !skip { print }' "${file}" > "${file}.new"
-        mv "${file}.new" "${file}"
-    fi
 
     # Built from source (no per-system entries): each hash emptied in turn, and reported by the build. One at a time,
     # every one of them: a fixed-output path depends on its hash only, so a stale one would reuse the old version's
