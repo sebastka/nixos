@@ -102,6 +102,15 @@
         }
       );
 
+      # Coder's workspaces (homes/coder): standalone Home Manager, x86_64 like the cluster's nodes
+      homeConfigurations.coder = home-manager.lib.homeManagerConfiguration {
+        pkgs = import nixpkgs {
+          system = "x86_64-linux";
+          config.allowUnfree = true;
+        };
+        modules = [ ./homes/coder ];
+      };
+
       # Dell XPS 15 7590 (2020)
       nixosConfigurations.geras = nixpkgs.lib.nixosSystem {
         specialArgs = {
