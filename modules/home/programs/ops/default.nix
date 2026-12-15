@@ -20,6 +20,7 @@ let
   domeneshop-cli = pkgs.callPackage ../../../../pkgs/domeneshop-cli { };
   bitwarden-cli = pkgs.callPackage ../../../../pkgs/bitwarden-cli { };
   bws = pkgs.callPackage ../../../../pkgs/bws { };
+  coder = pkgs.callPackage ../../../../pkgs/coder { };
   topf = pkgs.callPackage ../../../../pkgs/topf { };
   ansible-lint = pkgs.callPackage ../../../../pkgs/ansible-lint { inherit pkgs-unstable; };
   # A Python package (ansible-lint uses it): its command only
@@ -75,6 +76,7 @@ in
 
     # CI/CD
     pkgs.gh
+    coder # coder.karlsen.app's workspaces (coder login https://coder.karlsen.app)
     pkgs.act
     pkgs-unstable.renovate # Also renovate-config-validator (renovate.json). Released daily: unstable is the closest
     pkgs-unstable.attic-client

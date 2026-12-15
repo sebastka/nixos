@@ -17,6 +17,7 @@ packages=(
     "bitwarden-cli  bitwarden/clients           cli-v"
     "bws            bitwarden/sdk-sm            bws-v"
     "cilium-cli     cilium/cilium-cli           v"
+    "coder          coder/coder                 v"
     "domeneshop-cli sebastka/domeneshop-sdk     v"
     "eurooffice-desktopeditors Euro-Office/DesktopEditors v"
     "helm           helm/helm                   v"
