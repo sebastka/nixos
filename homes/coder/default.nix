@@ -27,6 +27,7 @@
   xdg.enable = true;
   home.preferXdgDirectories = true;
   targets.genericLinux.enable = true; # Not NixOS: Nix's profile and data directories in the session
+  targets.genericLinux.gpu.enable = false; # No GPU in the workspaces: no driver check (and its sudo hint) on each start
 
   # System-wide on the desktops (modules/nixos/common)
   home.sessionVariables = {
