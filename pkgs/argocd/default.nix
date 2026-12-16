@@ -6,15 +6,15 @@
 }:
 
 let
-  version = "3.6.6";
+  version = "3.6.7";
   assets = {
     x86_64-linux = {
       arch = "amd64";
-      hash = "sha256-fVAYRsf6324s09B3+1IvVGT5AAt5XAUwoVTtCA26ilE=";
+      hash = "sha256-ugYmxmwe258uCxntO65kHJmUyRWrtYbj/yJqWL0ZA0s=";
     };
     aarch64-linux = {
       arch = "arm64";
-      hash = "sha256-APE9DV2EuMllJhNXMCehn5A03GqPyYyBE989SRnecCc=";
+      hash = "sha256-BzvQu379bD0JWu7UCyUeWRRs7Iyym3UTGjQ8lnmGS8Q=";
     };
   };
   asset =
