@@ -16,17 +16,17 @@
   dpkg,
 }:
 let
-  version = "9.3.9";
+  version = "9.3.10";
 
   # Its .deb per architecture
   assets = {
     x86_64-linux = {
       arch = "amd64";
-      hash = "sha256-ybeMOkUnYbYnWS6Va1auy/iNZIUnPMUlUyu99zzWYAM=";
+      hash = "sha256-3DNddXnW1KAcK1Xpq7zxTimrSBCx+Fevjlekou5K6ys=";
     };
     aarch64-linux = {
       arch = "arm64";
-      hash = "sha256-kDd+26f4mehS7ofHmyS7arOCyBLBGetYrS+pOhd+GcI=";
+      hash = "sha256-/0JdGwLk+2NOllAUM4Bs77BQmt8WbqRyzYTziefJFzU=";
     };
   };
   asset =
