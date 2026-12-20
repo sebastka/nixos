@@ -56,9 +56,31 @@ in
             "x-scheme-handler/tg"
             "x-scheme-handler/tonsite"
           ] (_: "org.telegram.desktop.desktop")
+          # Documents: ArtCraft's apps, sandboxed (sandboxed-apps.nix). Euro-Office for the rest (old Excel and
+          # PowerPoint files, presentations...)
           // {
-            "application/pdf" = "ai.storyteller.pdfcraft.desktop"; # PdfCraft, sandboxed (sandboxed-apps.nix)
-          };
+            "application/pdf" = "ai.storyteller.pdfcraft.desktop";
+          }
+          # Word processing only: not the HTML, Markdown and TeX its desktop file also declares
+          // lib.genAttrs [
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.template"
+            "application/vnd.ms-word.document.macroEnabled.12"
+            "application/vnd.ms-word.template.macroEnabled.12"
+            "application/msword"
+            "application/msword-template"
+            "application/vnd.oasis.opendocument.text"
+            "application/rtf"
+            "text/rtf"
+          ] (_: "ai.storyteller.wordcraft.desktop")
+          // lib.genAttrs [
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            "application/vnd.ms-excel.sheet.macroEnabled.12"
+            "application/vnd.ms-excel.sheet.binary.macroEnabled.12"
+            "application/vnd.oasis.opendocument.spreadsheet"
+            "text/csv"
+            "text/tab-separated-values"
+          ] (_: "ai.storyteller.gridcraft.desktop");
       };
       xdg.configFile."mimeapps.list".force = true;
     }
