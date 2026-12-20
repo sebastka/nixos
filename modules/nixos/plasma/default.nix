@@ -137,9 +137,6 @@
           "image/tiff"
           "image/webp"
         ] (_: "org.kde.gwenview.desktop")
-        // {
-          "application/pdf" = "okularApplication_pdf.desktop"; # Okular's PDF entry (org.kde.okular.desktop declares no PDF)
-        }
         // lib.genAttrs [
           "application/x-bittorrent"
           "x-scheme-handler/magnet"

@@ -55,7 +55,10 @@ in
           // lib.genAttrs [
             "x-scheme-handler/tg"
             "x-scheme-handler/tonsite"
-          ] (_: "org.telegram.desktop.desktop");
+          ] (_: "org.telegram.desktop.desktop")
+          // {
+            "application/pdf" = "ai.storyteller.pdfcraft.desktop"; # PdfCraft, sandboxed (sandboxed-apps.nix)
+          };
       };
       xdg.configFile."mimeapps.list".force = true;
     }

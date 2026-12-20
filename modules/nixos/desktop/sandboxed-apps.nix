@@ -193,11 +193,58 @@ let
         };
       };
   };
+
+  # PdfCraft (a PDF reader and editor in Rust), the default PDF viewer (modules/nixos/desktop): PDFs from anyone. No
+  # network (only its update check uses it): a PDF can't send anything anywhere (its links open in the host's browser,
+  # through the portal). Files: ~/Documents and ~/Downloads, Thunderbird's opened attachments (read-only), anything
+  # else through the portal's dialogs or dropped onto it; not opened from elsewhere (Dolphin, Open with) out of those.
+  # Printing: CUPS' commands (lp, lpstat) and socket.
+  pdfcraft = mkNixPak {
+    config =
+      { sloth, ... }:
+      {
+        imports = [ (base "pdfcraft" "ai.storyteller.pdfcraft") ]; # Its Flatpak's app ID, its desktop file's name
+        app = {
+          package = pkgs-unstable.pdfcraft; # Moves fast (stable lags releases behind)
+          binPath = "bin/pdfcraft";
+        };
+        bubblewrap = {
+          network = false;
+          bind.rw = [
+            (sloth.concat' sloth.homeDir "/Documents")
+            # Its /tmp: a private one, a directory rather than a tmpfs (mounted after the binds, it would hide
+            # Thunderbird's, below)
+            [
+              (sloth.mkdir (sloth.concat' (sloth.env "XDG_RUNTIME_DIR") "/nixpak-pdfcraft-tmp"))
+              "/tmp"
+            ]
+          ];
+          bind.ro = [
+            # Thunderbird's attachments, opened from it: saved there, then passed by path
+            (sloth.concat [
+              "/tmp/mozilla_"
+              (sloth.env "USER")
+              "0"
+            ])
+            (sloth.concat' sloth.homeDir "/.config/user-dirs.dirs") # Where ~/Documents... are
+            "/run/cups/cups.sock"
+          ];
+          env = {
+            PATH = lib.makeBinPath [
+              pkgs.cups # lp, lpstat
+              pkgs.xdg-utils # xdg-open: links, through the portal (below)
+            ];
+            NIXOS_XDG_OPEN_USE_PORTAL = "1";
+          };
+        };
+      };
+  };
 in
 {
   environment.systemPackages = map (app: app.config.env) [
     rustyTeams
     telegram
     eurooffice
+    pdfcraft
   ];
 }
