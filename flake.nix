@@ -34,6 +34,17 @@
     # Locked at its latest release candidate by bin/update, not master's head. Its own nixpkgs (no follows): the same
     # derivation as its CI's, whose closure the cache workflow imports instead of building it.
     tern.url = "github:sebastka/tern";
+    # Rusty Teams (modules/nixos/desktop/rusty-teams.nix, sandboxed with nixpak): locked at its latest stable release by bin/update, not master's head (nor its
+    # nightlies). Built from source (no binary cache of its own), on our nixpkgs-unstable: upstream's is nixos-unstable too.
+    rusty-teams = {
+      url = "github:danieldaeschle/rusty-teams";
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+    };
+    # Bubblewrap sandboxes for Nix packages (modules/nixos/desktop/rusty-teams.nix)
+    nixpak = {
+      url = "github:nixpak/nixpak";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     plasma-nm-ts = {
       url = "github:sebastka/plasma-nm-ts";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -53,6 +64,8 @@
       disko,
       lanzaboote,
       tern,
+      rusty-teams,
+      nixpak,
       plasma-nm-ts,
     }:
     let

@@ -20,6 +20,7 @@ in
     ./bluetooth.nix
     ./docker.nix
     ./podman.nix
+    ./rusty-teams.nix
     ./fonts.nix
     ./gamepad.nix
     ./gnupg.nix

@@ -37,6 +37,21 @@ else
     echo "Tern: no release candidate yet, master's head"
 fi
 
+# Rusty Teams at its latest stable release (vX.Y.Z), not master's head nor its nightlies (vX.Y.Z-nightly.*): the tag's
+# commit (^{}: an annotated tag's)
+teams="https://github.com/danieldaeschle/rusty-teams"
+release="$(git ls-remote --tags "${teams}.git" 'v*' \
+    | awk '{ tag = $2; sub("refs/tags/", "", tag); deref = sub(/\^\{\}$/, "", tag); if (deref || !(tag in rev)) rev[tag] = $1 }
+           END { for (tag in rev) if (tag ~ /^v[0-9]+\.[0-9]+\.[0-9]+$/) print tag, rev[tag] }' \
+    | sort -V | tail -n 1)"
+if [ -n "${release}" ]; then
+    read -r tag rev <<< "${release}"
+    ${nix} flake lock --override-input rusty-teams "github:danieldaeschle/rusty-teams/${rev}" 2>&1 | grep -v '^warning:' >&2 || true
+    echo "Rusty Teams: release [${tag}](${teams}/releases/tag/${tag})"
+else
+    echo "Rusty Teams: no release found, master's head"
+fi
+
 echo "## pkgs"
 pkgs="$(./bin/update-pkgs)"
 echo "${pkgs:-No updates}"
