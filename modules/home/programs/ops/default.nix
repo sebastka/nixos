@@ -111,12 +111,15 @@ in
   #     --validity 1y --pull pithos --push pithos > ~/.config/attic/karlsen.token
   # Then `attic push karlsen:pithos <path>`. A token can't be revoked alone (only by changing the server's signing key,
   # which revokes them all): one year, that cache, no deletion.
-  xdg.configFile."attic/config.toml".source = (pkgs.formats.toml { }).generate "attic-config.toml" {
-    default-server = "karlsen";
-    servers.karlsen = {
-      endpoint = "https://attic.karlsen.app";
-      token-file = "${config.xdg.configHome}/attic/karlsen.token";
+  xdg.configFile."attic/config.toml" = {
+    source = (pkgs.formats.toml { }).generate "attic-config.toml" {
+      default-server = "karlsen";
+      servers.karlsen = {
+        endpoint = "https://attic.karlsen.app";
+        token-file = "${config.xdg.configHome}/attic/karlsen.token";
+      };
     };
+    force = true; # Over the one `attic login` writes, if it ran
   };
 
   # The OpenTofu VS Code extension (modules/home/programs/vscode) runs our tofu-ls and tofu instead of its bundled
