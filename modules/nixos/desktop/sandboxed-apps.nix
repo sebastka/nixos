@@ -43,8 +43,7 @@ let
         "org.freedesktop.Notifications" = "talk";
         "org.kde.StatusNotifierWatcher" = "talk";
         "org.freedesktop.portal.*" = "talk";
-        # Its app ID's names, as Flatpak allows: D-Bus activation (Telegram's desktop file) waits for the app to own
-        # it, and stops the app after a timeout otherwise
+        # Its app ID's names, as Flatpak allows (apps register under them: GApplication, single instance...)
         ${appId} = "own";
         "${appId}.*" = "own";
       }
@@ -152,7 +151,24 @@ let
           (base "telegram" "org.telegram.desktop") # Its Flatpak's app ID, its desktop file's name
           calls
         ];
-        app.package = pkgs-unstable.telegram-desktop; # Self-contained, moves fast (stable lags a release behind)
+        # Self-contained, moves fast (stable lags a release behind). Started directly, not through D-Bus activation
+        # (its desktop file's DBusActivatable, its D-Bus service): the session bus kept activations pending from the
+        # sandbox, Telegram never starting again until the next login. A second start, a tg:// link: handed to the
+        # running one through its own socket
+        app.package =
+          let
+            telegram = pkgs-unstable.telegram-desktop;
+          in
+          pkgs.symlinkJoin {
+            inherit (telegram) name meta;
+            paths = [ telegram ];
+            postBuild = ''
+              rm -r $out/share/dbus-1
+              desktop=$out/share/applications/org.telegram.desktop.desktop
+              cp --remove-destination $(readlink $desktop) $desktop
+              substituteInPlace $desktop --replace-fail 'DBusActivatable=true' 'DBusActivatable=false'
+            '';
+          };
         dbus.policies = {
           "org.freedesktop.ScreenSaver" = "talk"; # No screen lock while a video plays
           "org.mpris.MediaPlayer2.tdesktop" = "own"; # Media controls (voice messages, music)
@@ -160,8 +176,7 @@ let
         bubblewrap = {
           network = true;
           bind.rw = [ (sloth.concat' sloth.homeDir "/.local/share/TelegramDesktop") ];
-          # Its app ID, from there in a Flatpak (/.flatpak-info): without it, it doesn't own its name on D-Bus, which
-          # its desktop file's activation waits for, stopping it after a timeout
+          # Its app ID, from there in a Flatpak (/.flatpak-info): its desktop file's name (badges), its name on D-Bus
           env.FLATPAK_ID = "org.telegram.desktop";
         };
       };
