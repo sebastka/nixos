@@ -108,7 +108,15 @@ let
           calls
         ];
         app = {
-          package = self.inputs.rusty-teams.packages.${system}.default;
+          # Its browser in its own sandbox, not on the host: it takes any /.flatpak-info (nixpak's, for the portals) for
+          # its Flatpak, where it finds and starts the host's browsers through flatpak-spawn --host
+          package = self.inputs.rusty-teams.packages.${system}.default.overrideAttrs (old: {
+            postPatch = (old.postPatch or "") + ''
+              substituteInPlace crates/browser/src/host.rs \
+                --replace-fail 'const FLATPAK_INFO: &str = "/.flatpak-info";' \
+                               'const FLATPAK_INFO: &str = "/nonexistent/.flatpak-info";'
+            '';
+          });
           binPath = "bin/teams";
         };
         bubblewrap = {
