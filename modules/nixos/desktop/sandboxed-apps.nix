@@ -1,0 +1,188 @@
+{
+  config,
+  lib,
+  pkgs,
+  pkgs-unstable,
+  self,
+  ...
+}:
+
+# Apps that handle untrusted content, each in a bubblewrap sandbox (nixpak): what they open or receive can't reach the
+# rest of the home.
+#
+# What they all get (base, below):
+#  - Home: a private one (~/.local/share/nixpak/<name>/home) over $HOME: everything they write stays there, except
+#    what each one binds back (its data, ~/Downloads).
+#  - Runtime directory: a private one too, with the Wayland socket and the document portal's view for the app
+#    (doc/by-app/<app ID>, as Flatpak does): the files picked in the portal's dialogs, or dropped onto the app.
+#  - D-Bus through xdg-dbus-proxy: notifications, the tray, and the desktop portals (links open in the host's browser,
+#    file dialogs, screen sharing), not the keyring nor anything else. The portals see each app as its Flatpak app ID.
+#  - The GPU (the host's drivers), fonts, locales, TLS certificates.
+let
+  system = pkgs.stdenv.hostPlatform.system;
+  mkNixPak = self.inputs.nixpak.lib.nixpak {
+    inherit lib pkgs;
+  };
+
+  base =
+    name: appId:
+    { sloth, ... }:
+    let
+      runtimeDir = sloth.env "XDG_RUNTIME_DIR";
+    in
+    {
+      flatpak.appId = appId;
+
+      gpu.enable = true;
+      fonts.enable = true;
+      locale.enable = true;
+      etc.sslCertificates.enable = true;
+
+      dbus.policies = {
+        "org.freedesktop.DBus" = "talk";
+        "org.freedesktop.Notifications" = "talk";
+        "org.kde.StatusNotifierWatcher" = "talk";
+        "org.freedesktop.portal.*" = "talk";
+      }
+      # The tray: its icons' names, org.kde.StatusNotifierItem-<PID>-<n>, the app being PID 2 in its sandbox (no
+      # wildcards but whole components in xdg-dbus-proxy's names)
+      // lib.genAttrs (map (n: "org.kde.StatusNotifierItem-2-${toString n}") (lib.range 1 4)) (_: "own");
+
+      bubblewrap = {
+        # In order: the private home and runtime directory first (before each app's binds too), then what is passed
+        # into them
+        bind.rw = lib.mkBefore [
+          [
+            (sloth.mkdir (sloth.concat' sloth.homeDir "/.local/share/nixpak/${name}/home"))
+            sloth.homeDir
+          ]
+          [
+            (sloth.mkdir (sloth.concat' runtimeDir "/nixpak-${name}"))
+            runtimeDir
+          ]
+          [
+            (sloth.concat' runtimeDir "/doc/by-app/${appId}")
+            (sloth.concat' runtimeDir "/doc")
+          ]
+          (sloth.concat' sloth.homeDir "/Downloads")
+        ];
+        bind.ro = [
+          (sloth.concat [
+            runtimeDir
+            "/"
+            (sloth.envOr "WAYLAND_DISPLAY" "wayland-0")
+          ])
+          "/etc/localtime"
+          "/etc/machine-id"
+          "/etc/passwd" # Users' names and homes (no passwords: /etc/shadow)
+          "/etc/group"
+          "/sys/devices/platform" # The GPU where it isn't a PCI device (nixpak's GPU module: PCI only), boreas'
+        ];
+      };
+    };
+
+  # Audio and video calls: PipeWire and PulseAudio, cameras (those present)
+  calls =
+    { sloth, ... }:
+    {
+      bubblewrap = {
+        bind.rw = [
+          (sloth.concat' (sloth.env "XDG_RUNTIME_DIR") "/pipewire-0")
+          (sloth.concat' (sloth.env "XDG_RUNTIME_DIR") "/pulse/native")
+        ];
+        bind.dev = map (n: "/dev/video${toString n}") (lib.range 0 9);
+      };
+    };
+
+  # Rusty Teams (the flake's input rusty-teams: a native Microsoft Teams client, third-party): it holds a work account,
+  # and its Linux sign-in runs the Teams web app in a browser it drives (docs/decisions/0003 upstream). That browser is
+  # nixpkgs' Chromium, inside the same sandbox, found on PATH: not the host's. Upstream's Flatpak instead lets it start
+  # the host's browser (flatpak-spawn --host, any command outside). Its profile (rusty-teams-chrome among it) stays in
+  # its private home.
+  rustyTeams = mkNixPak {
+    config =
+      { sloth, ... }:
+      {
+        imports = [
+          (base "rusty-teams" "io.github.danieldaeschle.RustyTeams") # Its Flatpak's app ID
+          calls
+        ];
+        app = {
+          package = self.inputs.rusty-teams.packages.${system}.default;
+          binPath = "bin/teams";
+        };
+        bubblewrap = {
+          network = true;
+          # Its sign-in browser, found by name on PATH (chromium), and what its launcher scripts call
+          env.PATH = lib.makeBinPath [
+            pkgs.chromium
+            pkgs.coreutils
+          ];
+        };
+      };
+  };
+
+  # Telegram Desktop: native code (Qt, FFmpeg, its own decoders) on media and files from anyone. Its data
+  # (~/.local/share/TelegramDesktop: the session, the cache) bound back, its downloads in ~/Downloads (Telegram
+  # Desktop). Files to send: through the portal's dialog, or dropped onto it.
+  telegram = mkNixPak {
+    config =
+      { sloth, ... }:
+      {
+        imports = [
+          (base "telegram" "org.telegram.desktop") # Its Flatpak's app ID, its desktop file's name
+          calls
+        ];
+        app.package = pkgs-unstable.telegram-desktop; # Self-contained, moves fast (stable lags a release behind)
+        dbus.policies = {
+          "org.freedesktop.ScreenSaver" = "talk"; # No screen lock while a video plays
+          "org.mpris.MediaPlayer2.tdesktop" = "own"; # Media controls (voice messages, music)
+        };
+        bubblewrap = {
+          network = true;
+          bind.rw = [ (sloth.concat' sloth.homeDir "/.local/share/TelegramDesktop") ];
+        };
+      };
+  };
+
+  # Euro-Office (pkgs/eurooffice-desktopeditors, already a FHS environment, its own bubblewrap nested in this one):
+  # documents from anyone, in a large C++ code base with a Chromium (CEF). No network: a document can't send anything
+  # anywhere (its links open in the host's browser, through the portal). Files: ~/Documents and ~/Downloads, anything
+  # else through the portal's dialogs (KDE's on Plasma) or dropped onto it; not opened from elsewhere (Dolphin, Open
+  # with) out of those two. Its settings and recent files (~/.config/euro-office, ~/.local/share/euro-office) bound
+  # back. Printing: CUPS' socket. Display: X11 (XWayland) too, which it uses on Wayland unless told otherwise.
+  eurooffice = mkNixPak {
+    config =
+      { sloth, ... }:
+      {
+        imports = [ (base "eurooffice" "nl.euro_office.DesktopEditors") ];
+        app.package = pkgs.callPackage ../../../pkgs/eurooffice-desktopeditors {
+          fonts = config.fonts.packages;
+        };
+        flatpak.desktopFile = "euro-office-euro-office.desktop"; # Renamed to the app ID's
+        bubblewrap = {
+          network = false;
+          sockets = {
+            x11 = true;
+            pulse = true; # Audio and video in presentations
+          };
+          bind.rw = [
+            (sloth.concat' sloth.homeDir "/Documents")
+            (sloth.concat' sloth.homeDir "/.config/euro-office")
+            (sloth.concat' sloth.homeDir "/.local/share/euro-office")
+          ];
+          bind.ro = [
+            (sloth.concat' sloth.homeDir "/.config/user-dirs.dirs") # Where ~/Documents... are
+            "/run/cups/cups.sock"
+          ];
+        };
+      };
+  };
+in
+{
+  environment.systemPackages = map (app: app.config.env) [
+    rustyTeams
+    telegram
+    eurooffice
+  ];
+}

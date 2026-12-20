@@ -1,8 +1,6 @@
 {
-  config,
   lib,
   pkgs,
-  pkgs-unstable,
   ...
 }:
 
@@ -20,7 +18,7 @@ in
     ./bluetooth.nix
     ./docker.nix
     ./podman.nix
-    ./rusty-teams.nix
+    ./sandboxed-apps.nix
     ./fonts.nix
     ./gamepad.nix
     ./gnupg.nix
@@ -111,7 +109,6 @@ in
     [
       libsecret # secret-tool: secrets in the keyring
       chromium # Also runs the web apps (modules/home/programs/web-apps, above)
-      pkgs-unstable.telegram-desktop # Self-contained, moves fast (stable lags a release behind)
       # RAR archives (also extracted by Ark and Dolphin on Plasma through it). Unfree: not in cache.nixos.org, built by
       # our CI (cache.yaml), small
       unrar
@@ -120,9 +117,6 @@ in
     ++ [
       php # The CLI (php), with its default extensions
       php.packages.composer # Built on the php above
-      # Office suite: Euro-Office (OnlyOffice's European fork, not in nixpkgs), x86_64 and arm64, with the system's fonts
-      # in its documents
-      (callPackage ../../../pkgs/eurooffice-desktopeditors { fonts = config.fonts.packages; })
       (callPackage ../../../pkgs/wu { }) # Code editor (a Zed fork), not in nixpkgs
       (callPackage ../../../pkgs/rscode { }) # Code editor (VS Code rebuilt in Rust), not in nixpkgs
       helix # Modal terminal editor (hx)

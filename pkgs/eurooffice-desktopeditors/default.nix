@@ -127,16 +127,20 @@ buildFHSEnv {
     ];
   # Left out (their plugins aren't used): Qt's SQL drivers (libpq, ODBC, MySQL) and Quick3D
 
-  runScript = "${unpacked}/usr/bin/euro-office-euro-office";
+  # File dialogs: the desktop portal's (KDE's on Plasma), not GTK's; in a sandbox, they give it access to the files
+  # picked (modules/nixos/desktop/sandboxed-apps.nix)
+  runScript = "${unpacked}/usr/bin/euro-office-euro-office --xdg-desktop-portal=default";
   # Libraries by file name too, not only by the soname the linker's cache indexes: Debian's libbz2 (libbz2.so.1.0,
   # its FFmpeg's: video in presentations) is nixpkgs' libbz2.so.1, whose /usr/lib has both names
   profile = ''
     export LD_LIBRARY_PATH=/usr/lib''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
   '';
 
-  # Its files where its launcher looks for them; fonts (above), mounted after the environment's own (/usr)
+  # Its files where its launcher looks for them; fonts (above), mounted after the environment's own (/usr). In a
+  # sandbox (nixpak), its /.flatpak-info: the environment only passes directories through
   extraBwrapArgs = [
     "--ro-bind ${unpacked}/opt/euro-office /opt/euro-office"
+    "--ro-bind-try /.flatpak-info /.flatpak-info"
   ]
   ++ lib.optionals (fonts != [ ]) (
     [ "--tmpfs /usr/share/fonts" ]
