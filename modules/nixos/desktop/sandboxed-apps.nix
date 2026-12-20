@@ -121,6 +121,9 @@ let
         };
         bubblewrap = {
           network = true;
+          # Chromium's: its profile's lock (a socket directory), aborting without it. Not in base: mounted after the
+          # binds, it would hide /tmp/.X11-unix (Euro-Office's)
+          tmpfs = [ "/tmp" ];
           # Its sign-in browser, found by name on PATH (chromium), and what its launcher scripts call
           env.PATH = lib.makeBinPath [
             pkgs.chromium
