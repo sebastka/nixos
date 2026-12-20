@@ -43,6 +43,10 @@ let
         "org.freedesktop.Notifications" = "talk";
         "org.kde.StatusNotifierWatcher" = "talk";
         "org.freedesktop.portal.*" = "talk";
+        # Its app ID's names, as Flatpak allows: D-Bus activation (Telegram's desktop file) waits for the app to own
+        # it, and stops the app after a timeout otherwise
+        ${appId} = "own";
+        "${appId}.*" = "own";
       }
       # The tray: its icons' names, org.kde.StatusNotifierItem-<PID>-<n>, the app being PID 2 in its sandbox (no
       # wildcards but whole components in xdg-dbus-proxy's names)
@@ -156,6 +160,9 @@ let
         bubblewrap = {
           network = true;
           bind.rw = [ (sloth.concat' sloth.homeDir "/.local/share/TelegramDesktop") ];
+          # Its app ID, from there in a Flatpak (/.flatpak-info): without it, it doesn't own its name on D-Bus, which
+          # its desktop file's activation waits for, stopping it after a timeout
+          env.FLATPAK_ID = "org.telegram.desktop";
         };
       };
   };
