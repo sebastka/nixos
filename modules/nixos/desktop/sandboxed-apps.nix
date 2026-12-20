@@ -121,9 +121,13 @@ let
         };
         bubblewrap = {
           network = true;
-          # Chromium's: its profile's lock (a socket directory), aborting without it. Not in base: mounted after the
-          # binds, it would hide /tmp/.X11-unix (Euro-Office's)
-          tmpfs = [ "/tmp" ];
+
+          tmpfs = [ "/tmp" ]; # Chromium's: its profile's lock (a socket directory), aborting without it. Not in base: mounted after the binds, it would hide /tmp/.X11-unix (Euro-Office's)
+          bind.dev = map (n: "/dev/hidraw${toString n}") (lib.range 0 31); # Security keys (YubiKeys), for the sign-in: the HID devices present at its start (only FIDO keys' are the user's, by udev's uaccess; keyboards' are root's), found by Chromium through udev
+          bind.ro = [
+            "/sys/class/hidraw"
+            "/run/udev/data"
+          ];
           # Its sign-in browser, found by name on PATH (chromium), and what its launcher scripts call
           env.PATH = lib.makeBinPath [
             pkgs.chromium
