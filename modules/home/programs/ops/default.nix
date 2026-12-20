@@ -79,7 +79,7 @@ in
     coder # coder.karlsen.app's workspaces (coder login https://coder.karlsen.app)
     pkgs.act
     pkgs-unstable.renovate # Also renovate-config-validator (renovate.json). Released daily: unstable is the closest
-    pkgs-unstable.attic-client
+    pkgs-unstable.attic-client # Its config: below
 
     # Linting
     pkgs.shellcheck
@@ -103,6 +103,21 @@ in
     bitwarden-cli # bw: Bitwarden password manager
     bws # Bitwarden Secrets Manager
   ];
+
+  # Attic's client: our binary cache (pithos, attic.karlsen.app), as the default server. Its token in a file of its own,
+  # once per machine, not in this repository; this config, read-only, replaces `attic login`:
+  #   install -m 600 /dev/null ~/.config/attic/karlsen.token
+  #   kubectl -n attic exec deploy/attic -- atticadm make-token -f /etc/attic/server.toml --sub "$USER-$(hostname)" \
+  #     --validity 1y --pull pithos --push pithos > ~/.config/attic/karlsen.token
+  # Then `attic push karlsen:pithos <path>`. A token can't be revoked alone (only by changing the server's signing key,
+  # which revokes them all): one year, that cache, no deletion.
+  xdg.configFile."attic/config.toml".source = (pkgs.formats.toml { }).generate "attic-config.toml" {
+    default-server = "karlsen";
+    servers.karlsen = {
+      endpoint = "https://attic.karlsen.app";
+      token-file = "${config.xdg.configHome}/attic/karlsen.token";
+    };
+  };
 
   # The OpenTofu VS Code extension (modules/home/programs/vscode) runs our tofu-ls and tofu instead of its bundled
   # language server (as the coding agents' extensions, modules/home/programs/coding-agents)
