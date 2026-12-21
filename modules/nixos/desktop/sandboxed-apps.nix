@@ -81,6 +81,9 @@ let
           "/etc/group"
           "/sys/devices/platform" # The GPU where it isn't a PCI device (nixpak's GPU module: PCI only), boreas'
         ];
+        # No X server (Wayland only, Euro-Office aside): the session's DISPLAY made apps that prefer X11 when it's
+        # set (WordCraft, for files dropped from the file manager) fail to start
+        env.DISPLAY = lib.mkDefault "";
       };
     };
 
@@ -203,6 +206,7 @@ let
             x11 = true;
             pulse = true; # Audio and video in presentations
           };
+          env.DISPLAY = sloth.env "DISPLAY"; # Its X server (base: none)
           bind.rw = [
             (sloth.concat' sloth.homeDir "/Documents")
             (sloth.concat' sloth.homeDir "/.config/euro-office")
