@@ -23,6 +23,7 @@ packages=(
     "helm           helm/helm                   v"
     "kube-capacity  robscott/kube-capacity      v"
     "kubeseal       bitnami-labs/sealed-secrets v"
+    "kimi-code      MoonshotAI/kimi-code        @moonshot-ai/kimi-code@"
     "kwi            invent.kde.org/utilities/kwi v"
     "libghostty-vt  ghostty-org/ghostty         vt-"
     "longhorn-cli   longhorn/cli                v"

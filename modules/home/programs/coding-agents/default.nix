@@ -6,6 +6,9 @@
   ...
 }:
 
+let
+  kimi-code = pkgs.callPackage ../../../../pkgs/kimi-code { };
+in
 {
   # From nixpkgs-unstable: both move fast. Updated with flake.lock (no self-update).
   programs.claude-code = {
@@ -76,6 +79,12 @@
         COPILOT_AUTO_UPDATE = "false";
       };
     };
+    # Our Kimi Code too (ACP: kimi acp): the same login and settings (~/.kimi-code) as in a terminal
+    "Kimi Code" = {
+      type = "custom";
+      command = lib.getExe kimi-code;
+      args = [ "acp" ];
+    };
   };
 
   # CODEX_HOME = ~/.config/codex (home.preferXdgDirectories)
@@ -97,4 +106,7 @@
     enableMcpIntegration = true;
   };
   home.sessionVariables.COPILOT_AUTO_UPDATE = "false";
+
+  # Kimi Code's CLI (kimi): Moonshot AI's agent, not in nixpkgs (pkgs/kimi-code: its release binary, no self-update)
+  home.packages = [ kimi-code ];
 }
