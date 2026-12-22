@@ -108,9 +108,12 @@ in
 
   services.printing.enable = true;
 
-  # TeamViewer (remote support, unfree): its daemon (teamviewerd, as root, connected to TeamViewer's servers from boot),
-  # the app. Its ID and settings in /var/lib/teamviewer, persisted (hosts/<host>/impermanence.nix)
+  # TeamViewer (remote support, unfree): the app, and its daemon (teamviewerd, as root, connected to TeamViewer's
+  # servers), which the app needs. The daemon isn't started at boot: `sudo systemctl start teamviewerd` before opening
+  # the app, `sudo systemctl stop teamviewerd` after. Its ID and settings in /var/lib/teamviewer, persisted
+  # (hosts/<host>/impermanence.nix)
   services.teamviewer.enable = true;
+  systemd.services.teamviewerd.wantedBy = lib.mkForce [ ];
 
   # NFS client (mount.nfs, the kernel's NFS support): file.home.karlsen.fr's shares (hosts/file), mounted by hand or
   # from the file manager. Not a server: nothing is exported from desktops.
