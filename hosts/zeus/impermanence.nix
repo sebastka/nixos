@@ -37,6 +37,10 @@
         mode = "0700";
       }
       {
+        directory = "/var/lib/teamviewer"; # Its ID and settings (../../modules/nixos/desktop/default.nix)
+        mode = "0700";
+      }
+      {
         directory = "/etc/NetworkManager/system-connections"; # Connections, Tailscale's profiles among them (plasma-nm-ts)
         mode = "0700";
       }

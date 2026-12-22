@@ -33,6 +33,10 @@
         mode = "0700";
       }
       {
+        directory = "/var/lib/teamviewer"; # Its ID and settings (../../modules/nixos/desktop/default.nix)
+        mode = "0700";
+      }
+      {
         # Connections: Wi-Fi networks joined by hand (the home one comes from sops), Tailscale's profiles (plasma-nm-ts)
         directory = "/etc/NetworkManager/system-connections";
         mode = "0700";
