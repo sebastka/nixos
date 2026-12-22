@@ -8,15 +8,15 @@
 # ripstack check), the part used here. Its release binaries: static (musl), x86_64 and aarch64. Follows its release
 # candidates (bin/update-pkgs: rc).
 let
-  version = "0.1.0-rc.8";
+  version = "0.1.0-rc.10";
   assets = {
     x86_64-linux = {
       target = "x86_64-unknown-linux-musl";
-      hash = "sha256-t0XR13db4BtY0TD3R665o7Bvo6NT6yv8TVblGEY+PeQ=";
+      hash = "sha256-zBmHBJwLdZhi8qtqk01OYm+JJ8yg3OTz9utECrxVkQI=";
     };
     aarch64-linux = {
       target = "aarch64-unknown-linux-musl";
-      hash = "sha256-rAQCUl5amMvkRFGAR+8hT1J8DEtH7KiUDuiCSPKhKH8=";
+      hash = "sha256-KKZiEeSYtXjnPiJMi99GG6Tjya4muz8BB6Qx/SIivfo=";
     };
   };
   asset =
