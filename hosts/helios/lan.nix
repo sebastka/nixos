@@ -122,6 +122,11 @@
     file = {
       ip = "192.168.2.15";
     };
+    # KubeVirt VM (homelab: k8s/applications/utils/mkswork): Melanie's work VM (Ubuntu), its LoadBalancer IP, for
+    # SSH, from the LAN and the tailnet (tofu-tailscale: group:family).
+    mkswork = {
+      ip = "192.168.2.13";
+    };
   };
 
   # The cluster's nodes (talmox, hosts above): the source of its pods' connections to helios (Cilium masquerades them
