@@ -24,7 +24,8 @@ packages=(
     "kube-capacity  robscott/kube-capacity      v"
     "kubeseal       bitnami-labs/sealed-secrets v"
     "kimi-code      MoonshotAI/kimi-code        @moonshot-ai/kimi-code@"
-    "kwi            invent.kde.org/utilities/kwi v"
+    # KDE's GitHub mirror: invent.kde.org refuses GitHub's runners (403)
+    "kwi            KDE/kwi                     v"
     "libghostty-vt  ghostty-org/ghostty         vt-"
     "longhorn-cli   longhorn/cli                v"
     "mailcore-cli   Fjordmail/mailcore-cli      v"
