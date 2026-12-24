@@ -19,6 +19,9 @@
 # - rtc-livekit-key: "lk-jwt-service: <secret>" (LiveKit's API key, shared with lk-jwt-service)
 # - rtc-turn-secret: coturn's shared secret, also Synapse's turn_shared_secret (sebastka/homelab), and LiveKit's for the
 #   credentials it hands out (rtc.turn_servers)
+# - rtc-turn-secret-texel: coturn's second shared secret, Texel's alone (sebastka/homelab: TEXEL_TURN_SECRET, for its
+#   netplay's direct connections): revoked or rotated without touching Matrix's. coturn accepts a login signed with
+#   either secret.
 # - rtc-jwt-registration: lk-jwt-service's application service registration (YAML), the same file as Synapse's
 #   (sebastka/homelab: synapse-appservices)
 let
@@ -56,6 +59,10 @@ in
     rtc-jwt-registration = {
       sopsFile = helios;
       restartUnits = [ "lk-jwt-service.service" ];
+    };
+    rtc-turn-secret-texel = {
+      sopsFile = helios;
+      restartUnits = [ "coturn.service" ];
     };
   };
 
@@ -196,7 +203,8 @@ in
     reloadServices = [ "coturn.service" ]; # A restart: it reads the certificate at its start only
   };
 
-  # TURN for 1:1 calls (Synapse's turn_uris, with its shared secret) and LiveKit's fallback: UDP, TCP and TLS. TLS 1.3
+  # TURN for 1:1 calls (Synapse's turn_uris, with its shared secret), LiveKit's fallback, and Texel's netplay (with a
+  # secret of its own, below): UDP, TCP and TLS. TLS 1.3
   # with its 256-bit ciphers; its key exchange OpenSSL's default, ML-KEM-768 hybrid first but not required (coturn's
   # ec-curve-name takes one classical curve only, and browsers' WebRTC may not offer ML-KEM). No DTLS (off by default):
   # no client uses it. No admin CLI either (off by default).
@@ -213,6 +221,9 @@ in
     pkey = "/run/credentials/coturn.service/key.pem";
     no-tcp-relay = true;
     extraConfig = ''
+      # Texel's secret, besides static-auth-secret-file's (Matrix's): coturn keeps every static-auth-secret line. A
+      # placeholder, replaced at the start (systemd.services.coturn.preStart, below): never in the store
+      static-auth-secret=#static-auth-secret-texel#
       no-tlsv1_2
       cipher-list=TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256
       fingerprint
@@ -237,10 +248,18 @@ in
       # helios' output chain (../firewall.nix)
     '';
   };
-  # The secret and certificate through systemd (read as root): its preStart, which reads the secret, runs as turnserver
+  # The secrets and certificate through systemd (read as root): its preStart, which reads the secrets, runs as turnserver
   systemd.services.coturn = {
+    # After the module's, which writes the configuration and puts static-auth-secret-file's in it: Texel's the same way
+    preStart = lib.mkAfter ''
+      ${pkgs.replace-secret}/bin/replace-secret \
+        "#static-auth-secret-texel#" \
+        /run/credentials/coturn.service/turn-secret-texel \
+        /run/coturn/turnserver.cfg
+    '';
     serviceConfig.LoadCredential = [
       "turn-secret:${config.sops.secrets.rtc-turn-secret.path}"
+      "turn-secret-texel:${config.sops.secrets.rtc-turn-secret-texel.path}"
       "cert.pem:${config.security.acme.certs."turn.karlsen.fr".directory}/fullchain.pem"
       "key.pem:${config.security.acme.certs."turn.karlsen.fr".directory}/key.pem"
     ];
