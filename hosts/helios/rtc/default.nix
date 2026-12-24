@@ -27,11 +27,18 @@
 let
   ports = import ./ports.nix;
   wan = "enp1s0";
+  # The WAN's current IPv4 address (the ISP's DHCP: it may change), empty without one
+  currentWanAddress =
+    "${pkgs.iproute2}/bin/ip -4 -j addr show dev ${wan} scope global"
+    + " | ${pkgs.jq}/bin/jq -r 'first(.[].addr_info[].local) // empty'";
+  # The LAN's (br0's) address, the router's
+  lanAddress = lib.head (
+    lib.splitString "/" (lib.head config.systemd.network.networks."20-br0".address)
+  );
   # The WAN's IPv4 address, against the one LiveKit and coturn started with (/run/rtc-wan-address): --note records it
   # (at their start), otherwise they are restarted when it differs
   wanAddress = pkgs.writeShellScript "rtc-wan-address" ''
-    current=$(${pkgs.iproute2}/bin/ip -4 -j addr show dev ${wan} scope global \
-      | ${pkgs.jq}/bin/jq -r 'first(.[].addr_info[].local) // empty')
+    current=$(${currentWanAddress})
     if [ "''${1:-}" = --note ]; then
       echo "$current" > /run/rtc-wan-address
     elif [ -n "$current" ] && [ "$current" != "$(cat /run/rtc-wan-address 2>/dev/null)" ]; then
@@ -251,11 +258,19 @@ in
   # The secrets and certificate through systemd (read as root): its preStart, which reads the secrets, runs as turnserver
   systemd.services.coturn = {
     # After the module's, which writes the configuration and puts static-auth-secret-file's in it: Texel's the same way
+    # Then its addresses: the LAN's and the WAN's, the WAN's for relaying too (not loopback, the tailnet or IPv6: no
+    # client comes through them). The WAN's as at its start: restarted when it changes (rtc-wan-address, below). The
+    # WAN without one yet: the LAN's alone, and relays where coturn finds them, until that restart
     preStart = lib.mkAfter ''
       ${pkgs.replace-secret}/bin/replace-secret \
         "#static-auth-secret-texel#" \
         /run/credentials/coturn.service/turn-secret-texel \
         /run/coturn/turnserver.cfg
+      echo "listening-ip=${lanAddress}" >> /run/coturn/turnserver.cfg
+      wan=$(${currentWanAddress})
+      if [ -n "$wan" ]; then
+        printf 'listening-ip=%s\nrelay-ip=%s\n' "$wan" "$wan" >> /run/coturn/turnserver.cfg
+      fi
     '';
     serviceConfig.LoadCredential = [
       "turn-secret:${config.sops.secrets.rtc-turn-secret.path}"
