@@ -6,7 +6,8 @@
 }:
 
 # Real-time media for Matrix: LiveKit (MatrixRTC's SFU, for Element Call), lk-jwt-service (its tokens) and coturn
-# (TURN for 1:1 calls). On the router, which has the public IP: no port forward, no address translation. Each in its
+# (TURN for 1:1 calls). Also Texel's (the emulators' netplay rooms): LiveKit for their voice chat, under a key of its
+# own, and coturn for their direct connections (with rtc-turn-secret). On the router, which has the public IP: no port forward, no address translation. Each in its
 # systemd sandbox (the NixOS modules' hardening, and only the network interfaces it needs, below). coturn relays to
 # no private address: its denied-peer-ip, and helios' output chain for its user (../firewall.nix), so it can't reach
 # the LAN or helios' own services.
@@ -17,6 +18,7 @@
 #
 # Secrets (secrets/helios.sops.yaml):
 # - rtc-livekit-key: "lk-jwt-service: <secret>" (LiveKit's API key, shared with lk-jwt-service)
+# - rtc-livekit-texel-key: "texel: <secret>" (Texel's LiveKit API key, also in Texel's deployment: TEXEL_LIVEKIT_*)
 # - rtc-turn-secret: coturn's shared secret, also Synapse's turn_shared_secret (sebastka/homelab), and LiveKit's for the
 #   credentials it hands out (rtc.turn_servers)
 # - rtc-jwt-registration: lk-jwt-service's application service registration (YAML), the same file as Synapse's
@@ -57,11 +59,23 @@ in
       sopsFile = helios;
       restartUnits = [ "lk-jwt-service.service" ];
     };
+    rtc-livekit-texel-key = {
+      sopsFile = helios;
+      restartUnits = [ "livekit.service" ];
+    };
+  };
+  # LiveKit's keys: lk-jwt-service's and Texel's, one "<name>: <secret>" per line (lk-jwt-service reads its own only)
+  sops.templates.livekit-keys = {
+    content = ''
+      ${config.sops.placeholder.rtc-livekit-key}
+      ${config.sops.placeholder.rtc-livekit-texel-key}
+    '';
+    restartUnits = [ "livekit.service" ];
   };
 
   services.livekit = {
     enable = true;
-    keyFile = config.sops.secrets.rtc-livekit-key.path;
+    keyFile = config.sops.templates.livekit-keys.path;
     settings = {
       port = ports.livekit.api;
       bind_addresses = [ "127.0.0.1" ];
@@ -95,7 +109,7 @@ in
           }
         ];
       };
-      room.auto_create = false; # Created by lk-jwt-service only, for karlsen.fr's users
+      room.auto_create = false; # Created by lk-jwt-service only, for karlsen.fr's users; and by Texel, for its rooms
       turn.enabled = false; # coturn instead (rtc.turn_servers)
       # Participants joining and leaving, for lk-jwt-service's delayed leave events (MSC4140): a call's membership
       # removed when a client vanishes. Signed with this key, lk-jwt-service's (rtc-livekit-key).
