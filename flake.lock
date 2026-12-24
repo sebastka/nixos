@@ -180,6 +180,19 @@
         "type": "github"
       }
     },
+    "libwebrtc-aarch64-darwin": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1787128834,
+        "narHash": "sha256-nzDtNK1/r8byWPPgIhPKqS/0+s2sLvAB9PVKaGCms4I=",
+        "type": "tarball",
+        "url": "https://github.com/livekit/rust-sdks/releases/download/webrtc-89d790b/webrtc-mac-arm64-release.zip"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://github.com/livekit/rust-sdks/releases/download/webrtc-89d790b/webrtc-mac-arm64-release.zip"
+      }
+    },
     "libwebrtc-aarch64-linux": {
       "flake": false,
       "locked": {
@@ -411,6 +424,7 @@
     },
     "rusty-teams": {
       "inputs": {
+        "libwebrtc-aarch64-darwin": "libwebrtc-aarch64-darwin",
         "libwebrtc-aarch64-linux": "libwebrtc-aarch64-linux",
         "libwebrtc-x86_64-linux": "libwebrtc-x86_64-linux",
         "nixpkgs": [
@@ -418,11 +432,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797633335,
-        "narHash": "sha256-qPbWotkGgjL4h8N4kTAPBevkiRyBVjge4ojhtI44TUM=",
+        "lastModified": 1798036770,
+        "narHash": "sha256-5ZrcP5D2m43l1a6BOHhPxPe7s6pH+K9mh110FVumIBk=",
         "owner": "danieldaeschle",
         "repo": "rusty-teams",
-        "rev": "7e1ad6c0841b88401548415456709b45fc1c8ac4",
+        "rev": "ce8c7e897dfea9b9b1c6b3e8fb5dd9d44e1d3d6b",
         "type": "github"
       },
       "original": {
