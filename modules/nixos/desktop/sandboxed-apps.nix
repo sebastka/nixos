@@ -122,6 +122,12 @@ let
                 --replace-fail 'const FLATPAK_INFO: &str = "/.flatpak-info";' \
                                'const FLATPAK_INFO: &str = "/nonexistent/.flatpak-info";'
             '';
+            # Its flake sets MACOSX_DEPLOYMENT_TARGET to "" off macOS, which rustc can't parse when its third-party
+            # licenses (postInstall: cargo metadata for every platform, macOS included) ask it about macOS. Remove
+            # once its flake no longer sets it
+            preInstall = (old.preInstall or "") + ''
+              unset MACOSX_DEPLOYMENT_TARGET
+            '';
           });
           binPath = "bin/teams";
         };
