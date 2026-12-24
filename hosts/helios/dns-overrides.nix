@@ -43,6 +43,10 @@ in
     "sync.karlsen.fr" = lan.vips.syncthing; # Syncthing (TCP and QUIC 22000)
     "livekit.karlsen.fr" = lan.router; # LiveKit (./rtc): its nginx
     "livekit-jwt.karlsen.fr" = lan.router;
+    # Not turn.karlsen.fr (coturn, ./rtc), on purpose: the LAN must reach it at the public IP, helios' own (no
+    # hairpin NAT; ./firewall.nix accepts its ports from br0 too). At the router's LAN address, its STUN would report
+    # LAN addresses and its relays could be allocated there, out of reach for peers on the internet. Its public record
+    # is a CNAME to karlsen.fr: Unbound passes on the upstream answer's address, not the apex's local override above.
   };
 
   fqdn = zone: name: if name == "" then "${zone}." else "${name}.${zone}.";
