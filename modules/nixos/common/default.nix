@@ -129,7 +129,13 @@
     zip
     unzip
     openssl
-    pkgs-unstable.python3 # Bare interpreter: scripts and REPL (projects: uv)
+    # Bare interpreter: scripts and REPL (projects: uv). Its out output alone, not its doc output (documentation.doc
+    # installs every package's): 3.14.11's doesn't build (NixOS/nixpkgs#607229, fixed by #607275, not in
+    # nixpkgs-unstable yet). Back to pkgs-unstable.python3 once it is
+    (pkgs.symlinkJoin {
+      inherit (pkgs-unstable.python3) name meta;
+      paths = [ pkgs-unstable.python3 ];
+    })
     pkgs-unstable.uv # Python projects (.venv, uv.lock): the same, recent version on every host (its lock format)
   ];
 
