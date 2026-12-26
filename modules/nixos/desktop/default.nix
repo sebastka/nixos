@@ -141,6 +141,9 @@ in
     [
       libsecret # secret-tool: secrets in the keyring
       chromium # Also runs the web apps (modules/home/programs/web-apps, above)
+      # Ladybird: a new, independent browser engine (not Chromium's, Gecko's or WebKit's), pre-alpha; nixpkgs builds a
+      # snapshot of its main branch (it has no releases yet). Stable's: cached, unstable's isn't
+      ladybird
       # RAR archives (also extracted by Ark and Dolphin on Plasma through it). Unfree: not in cache.nixos.org, built by
       # our CI (cache.yaml), small
       unrar
