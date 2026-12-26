@@ -274,6 +274,49 @@ let
           };
         };
     };
+
+  # Ladybird: a new, independent browser engine (not Chromium's, Gecko's or WebKit's), pre-alpha, on any website: young
+  # code, its own process sandboxing limited on Linux. nixpkgs builds a snapshot of its main branch (no releases yet);
+  # stable's, cached (unstable's isn't). Network, sound (PulseAudio); its profile (bookmarks, cookies...) in its private
+  # home, its downloads in ~/Downloads (base). Its helpers (WebContent, RequestServer...) in the same sandbox, their IPC
+  # sockets in its private runtime directory.
+  ladybird = mkNixPak {
+    config =
+      { sloth, ... }:
+      {
+        imports = [ (base "ladybird" "org.ladybird.Ladybird") ]; # Its desktop file's name
+        app = {
+          # Its running instance (another launch hands it its URLs) found by a PID file and a socket in its runtime
+          # directory, both left behind when it doesn't exit cleanly (a crash, the OOM killer). The PID there is 2,
+          # its own in every sandbox: it took itself for that instance, connected to the dead socket, and quit, until
+          # the next login. Both removed first when nothing listens on that socket.
+          package = pkgs.symlinkJoin {
+            inherit (pkgs.ladybird) name meta;
+            paths = [ pkgs.ladybird ];
+            postBuild = ''
+              rm $out/bin/Ladybird
+              cat > $out/bin/Ladybird <<'EOF'
+              #!${pkgs.runtimeShell}
+              for socket in "$XDG_RUNTIME_DIR"/Ladybird/Profiles/*/Ladybird.socket; do
+                [ -S "$socket" ] || continue
+                if ! ${pkgs.socat}/bin/socat -u OPEN:/dev/null UNIX-CONNECT:"$socket" 2>/dev/null; then
+                  rm -f "$socket" "''${socket%/*}/Ladybird.pid"
+                fi
+              done
+              exec ${pkgs.ladybird}/bin/Ladybird "$@"
+              EOF
+              chmod +x $out/bin/Ladybird
+            '';
+          };
+          binPath = "bin/Ladybird";
+        };
+        bubblewrap = {
+          network = true;
+          sockets.pulse = true;
+          tmpfs = [ "/tmp" ]; # Its own (no X11 socket there to hide: Wayland only)
+        };
+      };
+  };
 in
 {
   environment.systemPackages =
@@ -281,6 +324,7 @@ in
       rustyTeams
       telegram
       eurooffice
+      ladybird
     ]
     ++ map (name: (craft name).config.env) [
       "pdfcraft"
