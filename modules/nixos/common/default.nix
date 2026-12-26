@@ -79,6 +79,15 @@
   boot.loader.systemd-boot.configurationLimit = 5;
   boot.loader.efi.canTouchEfiVariables = lib.mkDefault true; # Not on a VM without persistent EFI variables (file)
 
+  # systemd-oomd (on by default, but watching nothing without these): once processes wait on memory 80% of the time for
+  # 30 s, under the root slice or under user.slice, the control group most to blame killed (a service, a session, an
+  # app). Before the kernel's OOM killer, which picks the processes it prefers first, however small (user managers'
+  # sd-pam: login screens and sessions lost with them).
+  systemd.oomd = {
+    enableRootSlice = true;
+    enableUserSlices = true;
+  };
+
   time.timeZone = "Europe/Oslo";
 
   # Norwegian keyboard by default (also the LUKS passphrase prompt); a host with another keyboard sets its own
