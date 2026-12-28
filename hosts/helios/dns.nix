@@ -18,7 +18,12 @@ let
   tlsDirectory = config.security.acme.certs."karlsen.fr".directory; # ./acme.nix
 
   # Public names answered locally (no hairpin through the public IP)
-  inherit (import ./dns-overrides.nix) localOverrides serviceOverrides fqdn;
+  inherit (import ./dns-overrides.nix)
+    localOverrides
+    serviceOverrides
+    tailnetPublicNames
+    fqdn
+    ;
 
   # DNSSEC keys (ECDSAP256SHA256), public parts. The private parts are secrets (secrets/helios.sops.yaml).
   dnssecKeys = {
@@ -91,6 +96,8 @@ in
           "127.0.0.0/8 allow"
           "0.0.0.0/0 refuse"
         ];
+        define-tag = "tailnet";
+        access-control-tag = [ "100.64.0.0/10 tailnet" ];
 
         # Privacy and security
         hide-identity = true;
@@ -142,10 +149,16 @@ in
 
         module-config = ''"respip validator iterator"'';
 
-        local-zone = (lib.mapAttrsToList (zone: o: ''"${zone}." ${o.type}'') localOverrides) ++ [
-          ''"${lan.domain}." nodefault''
-          ''"168.192.in-addr.arpa." nodefault''
-        ];
+        local-zone =
+          (lib.mapAttrsToList (zone: o: ''"${zone}." ${o.type}'') localOverrides)
+          ++ [
+            ''"${lan.domain}." nodefault''
+            ''"168.192.in-addr.arpa." nodefault''
+          ]
+          # For the tailnet's clients only (tagged): transparent without data, resolved from the public records. The others
+          # get the enclosing zone's answer (not a view: with view-first, those clients would get it too).
+          ++ map (name: ''"${name}." transparent'') tailnetPublicNames;
+        local-zone-tag = map (name: ''"${name}." tailnet'') tailnetPublicNames;
         local-data =
           lib.concatLists (
             lib.mapAttrsToList (

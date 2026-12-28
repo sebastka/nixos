@@ -49,5 +49,13 @@ in
     # is a CNAME to karlsen.fr: Unbound passes on the upstream answer's address, not the apex's local override above.
   };
 
+  # Names the tailnet's clients (./tailscale.nix) resolve as the internet does, to the public IP, whatever the overrides
+  # above say (./dns.nix: Unbound's tag "tailnet"). For pages using WebRTC with coturn (./rtc): Firefox sends STUN and
+  # TURN from the address it reaches the page's server with. Through the subnet route, that is its tailnet address, which
+  # gets no answer from the relay's public IP: no direct connections away from home with the tailnet on.
+  tailnetPublicNames = [
+    "texel.karlsen.app"
+  ];
+
   fqdn = zone: name: if name == "" then "${zone}." else "${name}.${zone}.";
 }
