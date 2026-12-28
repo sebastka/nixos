@@ -8,7 +8,7 @@
         name:
         pkgs.writeShellApplication {
           inherit name;
-          runtimeInputs = [ pkgs.kubectl ];
+          runtimeInputs = [ (pkgs.callPackage ../../pkgs/kubectl { }) ]; # The same kubectl as the profile's
           text = builtins.readFile ./scripts/${name}.sh;
         }
       )

@@ -52,7 +52,7 @@ in
             name = "inboxcom_kubeconfig";
             runtimeInputs = [
               pkgs.doctl
-              pkgs.kubectl
+              (pkgs.callPackage ../../pkgs/kubectl { }) # The same kubectl as the profile's
             ];
             runtimeEnv = {
               CLUSTERS_FILE = nixosConfig.sops.secrets.inboxcom-clusters.path;

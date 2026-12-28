@@ -21,6 +21,7 @@ packages=(
     "domeneshop-cli sebastka/domeneshop-sdk     v"
     "eurooffice-desktopeditors Euro-Office/DesktopEditors v"
     "helm           helm/helm                   v"
+    "kubectl        kubernetes/kubernetes       v"
     "kube-capacity  robscott/kube-capacity      v"
     "kubeseal       bitnami-labs/sealed-secrets v"
     "kimi-code      MoonshotAI/kimi-code        @moonshot-ai/kimi-code@"

@@ -22,6 +22,7 @@ let
   bws = pkgs.callPackage ../../../../pkgs/bws { };
   coder = pkgs.callPackage ../../../../pkgs/coder { };
   talosctl = pkgs.callPackage ../../../../pkgs/talosctl { };
+  kubectl = pkgs.callPackage ../../../../pkgs/kubectl { };
   topf = pkgs.callPackage ../../../../pkgs/topf { };
   ansible-lint = pkgs.callPackage ../../../../pkgs/ansible-lint { inherit pkgs-unstable; };
   # A Python package (ansible-lint uses it): its command only
@@ -33,7 +34,7 @@ in
 {
   home.packages = [
     # Kubernetes
-    pkgs-unstable.kubectl
+    kubectl # The clusters' Kubernetes version (pkgs/kubectl: nixpkgs' lags its releases)
     helm
     pkgs.k9s
     argocd
