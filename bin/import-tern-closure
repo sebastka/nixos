@@ -10,21 +10,39 @@
 # Tern's workflow, from that commit). Any mismatch or failure: exit 1, nothing imported, and the host's build builds
 # Tern as before.
 #
-# Needs git, curl, jq, zstd, and gh (with GH_TOKEN) for the attestation.
-# Usage: ./bin/import-tern-closure
+# Another host's store (bin/build, which builds another host on itself): downloaded and checked here, then imported
+# there over SSH (sudo nix-store --import: unsigned paths need root, our user isn't trusted there), its sudo password
+# asked once.
+#
+# Needs git, curl, jq, zstd, and gh (GH_TOKEN, else gh's own login) for the attestation.
+# Usage: ./bin/import-tern-closure [--system <x86_64-linux|aarch64-linux>] [--host <host>]
+#   --system: the closure's (default: this machine's); --host: import into <host>'s store instead of this one's
 set -euo pipefail
 cd "$(dirname "$0")/.." # Repo root
 
 nix="nix --extra-experimental-features nix-command --extra-experimental-features flakes"
 repo="sebastka/tern"
-arch="$(uname -m)" # x86_64, aarch64: the names of its files
+system="$(uname -m)-linux"
+host=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --system) system="$2"; shift 2 ;;
+        --host) host="$2"; shift 2 ;;
+        *) echo "Usage: $0 [--system <system>] [--host <host>]" >&2; exit 2 ;;
+    esac
+done
+arch="${system%-linux}" # x86_64, aarch64: the names of its files
+target="${host:+sebastian@${host}.home.karlsen.fr}"
+store=()
+[ -n "${target}" ] && store=(--store "ssh-ng://${target}")
+export GH_TOKEN="${GH_TOKEN:-$(gh auth token)}"
 
 rev="$(jq -r '.nodes.tern.locked.rev' flake.lock)"
 out="$(${nix} eval --raw --impure --expr \
-    "(builtins.getFlake (toString ./.)).inputs.tern.packages.${arch}-linux.default.outPath")"
+    "(builtins.getFlake (toString ./.)).inputs.tern.packages.${system}.default.outPath")"
 
-if ${nix} path-info "${out}" > /dev/null 2>&1; then
-    echo "${out}: already in the store"
+if ${nix} path-info "${store[@]}" "${out}" > /dev/null 2>&1; then
+    echo "${out}: already in ${host:-the} store"
     exit 0
 fi
 # Already in our cache (an earlier run imported and pushed it): substituted by the build
@@ -64,9 +82,19 @@ gh attestation verify "${dir}/${closure}" --repo "${repo}" \
     --cert-identity-regex "^https://github\.com/${repo}/\.github/workflows/(ci|rc)\.yaml@refs/heads/master$" \
     --source-ref refs/heads/master --source-digest "${rev}" --deny-self-hosted-runners
 
-# Single-user Nix (our runners): the store is the user's. A daemon's (GitHub's runners): as root, so trusted.
-import=(nix-store --import)
-[ -w /nix/store ] || import=(sudo "$(command -v nix-store)" --import)
-zstd -dc "${dir}/${closure}" | "${import[@]}" > /dev/null
-${nix} path-info "${out}" > /dev/null
-echo "${out}: imported from ${tag}"
+if [ -n "${target}" ]; then
+    # sudo -S reads the password's line from its standard input, nix-store --import the closure after it
+    read -r -s -p "[sudo] password for ${target}: " password < /dev/tty
+    echo
+    { printf '%s\n' "${password}"; zstd -dc "${dir}/${closure}"; } \
+        | ssh "${target}" sudo -S -p "''" /run/current-system/sw/bin/nix-store --import > /dev/null
+    unset password
+else
+    # Single-user Nix (our runners): the store is the user's. A daemon's (GitHub's runners, desktops): as root, so
+    # trusted.
+    import=(nix-store --import)
+    [ -w /nix/store ] || import=(sudo "$(command -v nix-store)" --import)
+    zstd -dc "${dir}/${closure}" | "${import[@]}" > /dev/null
+fi
+${nix} path-info "${store[@]}" "${out}" > /dev/null
+echo "${out}: imported from ${tag}${host:+ into the store of ${host}}"
