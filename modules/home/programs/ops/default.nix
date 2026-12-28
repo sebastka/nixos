@@ -21,6 +21,7 @@ let
   bitwarden-cli = pkgs.callPackage ../../../../pkgs/bitwarden-cli { };
   bws = pkgs.callPackage ../../../../pkgs/bws { };
   coder = pkgs.callPackage ../../../../pkgs/coder { };
+  talosctl = pkgs.callPackage ../../../../pkgs/talosctl { };
   topf = pkgs.callPackage ../../../../pkgs/topf { };
   ansible-lint = pkgs.callPackage ../../../../pkgs/ansible-lint { inherit pkgs-unstable; };
   # A Python package (ansible-lint uses it): its command only
@@ -43,7 +44,7 @@ in
     pkgs.velero
     cilium-cli
     pkgs-unstable.egctl
-    pkgs-unstable.talosctl
+    talosctl # The cluster's Talos version (pkgs/talosctl: nixpkgs' lags its releases)
     pkgs-unstable.kubevirt # virtctl (KubeVirt's VMs)
     topf
     longhorn-cli
