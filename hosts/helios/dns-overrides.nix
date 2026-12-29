@@ -53,8 +53,13 @@ in
   # above say (./dns.nix: Unbound's tag "tailnet"). For pages using WebRTC with coturn (./rtc): Firefox sends STUN and
   # TURN from the address it reaches the page's server with. Through the subnet route, that is its tailnet address, which
   # gets no answer from the relay's public IP: no direct connections away from home with the tailnet on.
+  #
+  # With them, the CrowdSec captcha page of their domain: the bouncer verifies a challenge only from the address it
+  # issued it for. Reaching the page over the internet but the captcha through the subnet route (helios' LAN address)
+  # made every verification fail with an empty 403 (2026-12-29).
   tailnetPublicNames = [
     "texel.karlsen.app"
+    "captcha.karlsen.app"
   ];
 
   fqdn = zone: name: if name == "" then "${zone}." else "${name}.${zone}.";
