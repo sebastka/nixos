@@ -34,6 +34,10 @@
     # Locked at its latest release candidate by bin/update, not master's head. Its own nixpkgs (no follows): the same
     # derivation as its CI's, whose closure the cache workflow imports instead of building it.
     tern.url = "github:sebastka/tern";
+    # Texel's desktop app (modules/nixos/plasma): locked at its `edge` pre-release's commit by bin/update. Its own nixpkgs
+    # (no follows), as Tern: the same derivation as its CI's, whose closure the cache workflow imports instead of
+    # building it.
+    texel.url = "github:sebastka/texel";
     # Rusty Teams (modules/nixos/desktop/rusty-teams.nix, sandboxed with nixpak): locked at its latest stable release by bin/update, not master's head (nor its
     # nightlies). Built from source (no binary cache of its own), on our nixpkgs-unstable: upstream's is nixos-unstable too.
     rusty-teams = {
@@ -68,6 +72,7 @@
       rusty-teams,
       nixpak,
       plasma-nm-ts,
+      texel,
     }:
     let
       mkPkgsUnstable =

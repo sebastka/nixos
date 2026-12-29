@@ -1,0 +1,143 @@
+#!/usr/bin/env bash
+# Import one of our projects' prebuilt closures into the local Nix store, so building a host doesn't build it (the
+# cache workflow, before building a desktop). Their CI publishes them for each master commit that passes it, per
+# architecture: the runtime closure (nix-store --export, zstd), its store path, SHA256SUMS and a build provenance
+# attestation. bin/update locks each at its latest one.
+#  - tern: Tern, as a release candidate per commit (v<version>-rc-<UTC yyyymmdd.hhmm>-<short hash>)
+#  - texel: Texel's desktop app, as the `edge` pre-release (master's last such commit; the tag moves with each one),
+#    or under a version tag (v*)
+#
+# Imported only if it's exactly ours: the one published for the commit in flake.lock, whose store path is the one our
+# flake builds (each on its own nixpkgs: flake.nix). nix-store --import doesn't verify what it imports (the paths
+# aren't signed, nor content-addressed), so the file is checked against SHA256SUMS, then its attestation (built by the
+# project's workflow, from that commit). Any mismatch or failure: exit 1, nothing imported, and the host's build builds
+# it as before.
+#
+# Another host's store (bin/build, which builds another host on itself): downloaded and checked here, then imported
+# there over SSH (sudo nix-store --import: unsigned paths need root, our user isn't trusted there), its sudo password
+# asked once.
+#
+# Needs git, curl, jq, zstd, and gh (GH_TOKEN, else gh's own login) for the attestation.
+# Usage: ./bin/import-closure <tern|texel>... [--system <x86_64-linux|aarch64-linux>] [--host <host>]
+#   --system: the closures' (default: this machine's); --host: import into <host>'s store instead of this one's
+# Each project in turn: exit 1 if any failed (the others are still imported).
+set -euo pipefail
+cd "$(dirname "$0")/.." # Repo root
+
+usage="Usage: $0 <tern|texel>... [--system <system>] [--host <host>]"
+nix="nix --extra-experimental-features nix-command --extra-experimental-features flakes"
+
+projects=()
+system="$(uname -m)-linux"
+host=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --system) system="$2"; shift 2 ;;
+        --host) host="$2"; shift 2 ;;
+        tern | texel) projects+=("$1"); shift ;;
+        *) echo "${usage}" >&2; exit 2 ;;
+    esac
+done
+[ ${#projects[@]} -gt 0 ] || { echo "${usage}" >&2; exit 2; }
+arch="${system%-linux}" # x86_64, aarch64: the names of its files
+target="${host:+sebastian@${host}.home.karlsen.fr}"
+store=()
+if [ -n "${target}" ]; then
+    store=(--store "ssh-ng://${target}")
+fi
+export GH_TOKEN="${GH_TOKEN:-$(gh auth token)}"
+password="" # The other host's sudo password: asked at its first import, for all of them
+
+dir="$(mktemp -d)"
+trap 'rm -rf "${dir}"' EXIT
+
+# One project's closure. Returns 1 on any mismatch or failure (nothing imported).
+import_closure() {
+    local project="$1" input repo package prefix rev out tag base closure published workflows ref patterns=()
+    # Per project: its flake input, GitHub repository, package, and its files' prefix
+    case "${project}" in
+        tern) input=tern repo=sebastka/tern package=default prefix=tern ;;
+        texel) input=texel repo=sebastka/texel package=texel-desktop prefix=texel-desktop ;;
+    esac
+
+    # Each step returns on failure: called in a condition, the function doesn't stop on errors (set -e)
+    rev="$(jq -r ".nodes[\"${input}\"].locked.rev" flake.lock)" || return 1
+    out="$(${nix} eval --raw --impure --expr \
+        "(builtins.getFlake (toString ./.)).inputs.${input}.packages.${system}.${package}.outPath")" || return 1
+
+    if ${nix} path-info "${store[@]}" "${out}" > /dev/null 2>&1; then
+        echo "${out}: already in ${host:-the} store"
+        return 0
+    fi
+    # Already in our cache (an earlier run imported and pushed it): substituted by the build
+    if [ -n "${ATTIC_URL:-}" ] && ${nix} path-info --store "${ATTIC_URL}/${ATTIC_CACHE}" "${out}" > /dev/null 2>&1; then
+        echo "${out}: in ${ATTIC_URL}/${ATTIC_CACHE}"
+        return 0
+    fi
+
+    # The release of our commit: the tag pointing to it (^{}: an annotated tag's commit). Tern: its release
+    # candidate. Texel: `edge`, else a version tag.
+    case "${project}" in
+        tern) patterns=('v*-rc-*') ;;
+        texel) patterns=(edge 'v*') ;;
+    esac
+    tag="$(git ls-remote --tags "https://github.com/${repo}.git" "${patterns[@]}" \
+        | awk -v rev="${rev}" '$1 == rev { tag = $2; sub("refs/tags/", "", tag); sub(/\^\{\}$/, "", tag)
+                               print tag; exit }')"
+    if [ -z "${tag}" ]; then
+        echo "${project} ${rev}: nothing published for it (its CI not done, or failed): built from source" >&2
+        return 1
+    fi
+    base="https://github.com/${repo}/releases/download/${tag}"
+    closure="${prefix}-${arch}-linux.closure.zst"
+
+    published="$(curl -fsSL "${base}/${prefix}-${arch}-linux.storepath")" || return 1
+    if [ "${published}" != "${out}" ]; then
+        echo "${tag}: its store path (${published}) isn't ours (${out}): built from source" >&2
+        return 1
+    fi
+
+    echo "${repo} ${tag}: downloading ${closure}"
+    rm -f "${dir}"/*
+    curl -fsSL --retry 3 -o "${dir}/${closure}" "${base}/${closure}" || return 1
+    curl -fsSL --retry 3 -o "${dir}/SHA256SUMS" "${base}/SHA256SUMS" || return 1
+    (cd "${dir}" && sha256sum --check --ignore-missing --strict SHA256SUMS) || return 1
+    # Built by its own workflows, from our commit, on GitHub's runners (not just anything in its repository). Tern:
+    # CI's Nix jobs since 2026-11-29 (ci.yaml, which builds them; rc.yaml only publishes), rc.yaml before; on master.
+    # Texel: its CI (ci.yaml), on master for `edge`, else on the version tag. Silent when it succeeds outside a
+    # terminal; its exit status decides.
+    workflows='ci' ref=refs/heads/master
+    if [ "${project}" = tern ]; then
+        workflows='(ci|rc)'
+    elif [ "${tag}" != edge ]; then
+        ref="refs/tags/${tag}"
+    fi
+    gh attestation verify "${dir}/${closure}" --repo "${repo}" \
+        --cert-identity-regex "^https://github\.com/${repo}/\.github/workflows/${workflows}\.yaml@${ref}$" \
+        --source-ref "${ref}" --source-digest "${rev}" --deny-self-hosted-runners || return 1
+
+    if [ -n "${target}" ]; then
+        if [ -z "${password}" ]; then
+            read -r -s -p "[sudo] password for ${target}: " password < /dev/tty
+            echo
+        fi
+        # sudo -S reads the password's line from its standard input, nix-store --import the closure after it
+        { printf '%s\n' "${password}"; zstd -dc "${dir}/${closure}"; } \
+            | ssh "${target}" sudo -S -p "''" /run/current-system/sw/bin/nix-store --import > /dev/null || return 1
+    else
+        # Single-user Nix (our runners): the store is the user's. A daemon's (GitHub's runners, desktops): as root,
+        # so trusted.
+        local import=(nix-store --import)
+        [ -w /nix/store ] || import=(sudo "$(command -v nix-store)" --import)
+        zstd -dc "${dir}/${closure}" | "${import[@]}" > /dev/null || return 1
+    fi
+    ${nix} path-info "${store[@]}" "${out}" > /dev/null || return 1
+    echo "${out}: imported from ${repo}'s ${tag}${host:+ into the store of ${host}}"
+}
+
+status=0
+for project in "${projects[@]}"; do
+    import_closure "${project}" || status=1
+done
+unset password
+exit "${status}"

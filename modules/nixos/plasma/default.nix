@@ -60,6 +60,9 @@
     pkgs.kdePackages.kate
     pkgs.haruna # KDE's video player (on mpv: FFmpeg's codecs, VA-API hardware decoding)
     pkgs.kdePackages.ktorrent # KDE's BitTorrent client
+    # Texel's desktop app (a PlayStation emulator, Kirigami): its CI's build, on its own nixpkgs (flake.nix), imported
+    # by the cache workflow (bin/import-closure)
+    self.inputs.texel.packages.${pkgs.stdenv.hostPlatform.system}.texel-desktop
     (pkgs.callPackage ../../../pkgs/kwi { }) # KDE's new terminal (GPU-rendered), next to Konsole: not in nixpkgs yet
   ];
 

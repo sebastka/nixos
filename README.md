@@ -46,7 +46,7 @@ pkgs/                  Packages not in nixpkgs, or newer than it, updated nightl
                        binaries (both architectures); from source: kwi (KDE's new terminal) and libghostty-vt (its
                        terminal library)
 secrets/               sops-encrypted secrets (see Secrets)
-bin/                   install-host, install-age-key, build, update, update-pkgs, import-tern-closure (CI),
+bin/                   install-host, install-age-key, build, update, update-pkgs, import-closure (CI),
                        keyring-export and keyring-import (in the PATH with direnv: .envrc)
 .github/               CI, nightly updates, Dependabot
 ```

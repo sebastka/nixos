@@ -342,6 +342,22 @@
         "type": "github"
       }
     },
+    "nixpkgs_4": {
+      "locked": {
+        "lastModified": 1798465808,
+        "narHash": "sha256-5MIUMnEVzI7fB5zVYtp7fVQCyDzDlwexov826oEZs/E=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "c4761e97a7a1219b83355ea42658cecc5f6d9b40",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "plasma-nm-ts": {
       "inputs": {
         "nixpkgs": [
@@ -398,7 +414,8 @@
         "plasma-nm-ts": "plasma-nm-ts",
         "rusty-teams": "rusty-teams",
         "sops-nix": "sops-nix",
-        "tern": "tern"
+        "tern": "tern",
+        "texel": "texel"
       }
     },
     "rust-overlay": {
@@ -414,6 +431,27 @@
         "owner": "oxalica",
         "repo": "rust-overlay",
         "rev": "1fb104a12a8667045559b2575d6d448ae2fbd99b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "type": "github"
+      }
+    },
+    "rust-overlay_2": {
+      "inputs": {
+        "nixpkgs": [
+          "texel",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798535976,
+        "narHash": "sha256-s2Rb9doqtgLWQ9nxrZ62fyJp6yvMp1mOjMp8+hIFBgU=",
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "rev": "1f26bb4b0f4cecf7c26719a27b80a581808b037b",
         "type": "github"
       },
       "original": {
@@ -480,6 +518,25 @@
       "original": {
         "owner": "sebastka",
         "repo": "tern",
+        "type": "github"
+      }
+    },
+    "texel": {
+      "inputs": {
+        "nixpkgs": "nixpkgs_4",
+        "rust-overlay": "rust-overlay_2"
+      },
+      "locked": {
+        "lastModified": 1798558004,
+        "narHash": "sha256-oUXf4cXSALKZG+vWFeuer3bWw+IIMnCADkO4YQ+RLlg=",
+        "owner": "sebastka",
+        "repo": "texel",
+        "rev": "d9db4b37de706d6bc6f20eade44a1d35245051ac",
+        "type": "github"
+      },
+      "original": {
+        "owner": "sebastka",
+        "repo": "texel",
         "type": "github"
       }
     }

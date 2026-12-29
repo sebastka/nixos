@@ -46,6 +46,19 @@ latest_rc tern sebastka/tern Tern
 # plasma-nm-ts: the candidate passed its CI, and is promoted to its stable release later
 latest_rc plasma-nm-ts sebastka/plasma-nm-ts plasma-nm-ts
 
+# Texel at its `edge` pre-release (master's last commit that passed its CI, with the desktop app's closures; the tag
+# moves with each one), not master's head: the cache workflow imports its closure instead of building it. The tag's
+# commit (^{}: an annotated tag's).
+texel="https://github.com/sebastka/texel"
+rev="$(git ls-remote --tags "${texel}.git" edge | awk '{ rev = $1; if ($2 ~ /\^\{\}$/) { print rev; found = 1; exit } }
+                                                       END { if (!found) print rev }')"
+if [ -n "${rev}" ]; then
+    ${nix} flake lock --override-input texel "github:sebastka/texel/${rev}" 2>&1 | grep -v '^warning:' >&2 || true
+    echo "Texel: [edge](${texel}/releases/tag/edge) (${rev:0:7})"
+else
+    echo "Texel: no edge pre-release, master's head"
+fi
+
 # Rusty Teams at its latest stable release (vX.Y.Z), not master's head nor its nightlies (vX.Y.Z-nightly.*): the tag's
 # commit (^{}: an annotated tag's)
 teams="https://github.com/danieldaeschle/rusty-teams"

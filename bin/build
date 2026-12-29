@@ -37,20 +37,21 @@ check_cache() {
     echo "Binary cache: ${host}'s job for ${sha:0:7} is ${status:-missing} ${url:-(no run)}" >&2
     read -r -p "Build anyway? [y/N] " answer </dev/tty
     [[ "${answer}" = [yY] ]] || exit 1
-    import_tern
+    import_closures
 }
 
-# Desktops have Tern (modules/nixos/desktop/tern.nix): with the cache's job not done, its prebuilt closure is imported
-# into the store that builds the host (this one, or the host's over SSH), as the cache workflow does, instead of
-# building Tern. Any failure (no release candidate for our commit yet...): Tern built with the host, as before.
-import_tern() {
+# Desktops have Tern (modules/nixos/desktop/tern.nix) and Texel's desktop app (modules/nixos/plasma): with the
+# cache's job not done, their prebuilt closures are imported into the store that builds the host (this one, or the
+# host's over SSH, its sudo password asked once), as the cache workflow does, instead of building them. Any failure
+# (nothing published for our commit yet...): built with the host, as before.
+import_closures() {
     local system host_args=()
     [ "$(nix eval ".#nixosConfigurations.${host}.config.services.graphical-desktop.enable")" = true ] || return 0
     system="$(nix eval --raw ".#nixosConfigurations.${host}.pkgs.stdenv.hostPlatform.system")"
     [ "${host}" = "$(hostname)" ] || host_args=(--host "${host}")
     nix shell --inputs-from . nixpkgs#gh nixpkgs#jq nixpkgs#zstd --command \
-        ./bin/import-tern-closure --system "${system}" "${host_args[@]}" \
-        || echo "Tern's prebuilt closure not imported: built with the host" >&2
+        ./bin/import-closure tern texel --system "${system}" "${host_args[@]}" \
+        || echo "Some prebuilt closures not imported: built with the host" >&2
 }
 
 # Use what is on origin/master (fast-forward only: stops if local commits diverge)
