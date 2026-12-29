@@ -527,11 +527,11 @@
         "rust-overlay": "rust-overlay_2"
       },
       "locked": {
-        "lastModified": 1798565054,
-        "narHash": "sha256-aIzp6qik+Klz4k40B2k5XpYaubBzQ9+vtOVuyLRzRYI=",
+        "lastModified": 1798572200,
+        "narHash": "sha256-RxfNGpsWFC8atpUoSvqKd4XQ8Qfjrkrk7exrrDvJjrc=",
         "owner": "sebastka",
         "repo": "texel",
-        "rev": "b1b5879045952fdeeeb3e4fba4b3f3e2b7b05330",
+        "rev": "e96c52403bd2c92006c776f1583480e4d1a1e999",
         "type": "github"
       },
       "original": {
