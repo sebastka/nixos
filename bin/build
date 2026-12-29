@@ -82,7 +82,10 @@ rebuild() {
 
 # --no-update-lock-file: fail instead of writing flake.lock (e.g. new input in flake.nix)
 if [ "${host}" = "$(hostname)" ]; then
-    rebuild sudo switch --flake ".#${host}" --no-update-lock-file
+    # narinfo-cache-negative-ttl 0: ask the caches again about paths they lacked earlier (remembered for an hour by
+    # default), as those the cache workflow has pushed since (e.g. checked before its job was done). As root, so
+    # applied; another host's daemon would ignore it from our untrusted user.
+    rebuild sudo switch --flake ".#${host}" --no-update-lock-file --option narinfo-cache-negative-ttl 0
 else
     target="sebastian@${host}.home.karlsen.fr"
     # Reachable, before evaluating anything: not when off (zeus: ssh helios.home.karlsen.fr wake zeus), or away from
