@@ -45,6 +45,7 @@
       url = "github:nixpak/nixpak";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Locked at its latest release candidate by bin/update, not master's head
     plasma-nm-ts = {
       url = "github:sebastka/plasma-nm-ts";
       inputs.nixpkgs.follows = "nixpkgs";

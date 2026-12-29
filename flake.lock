@@ -349,11 +349,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1791328019,
-        "narHash": "sha256-oeLJrcFRV1s4SZTncewBGt/Uf6Q2/peb3ynKFQzE964=",
+        "lastModified": 1798547408,
+        "narHash": "sha256-+haUcSyvErz7mbnHRPDXSnoEckIJgJjd6zkNSNvAPI8=",
         "owner": "sebastka",
         "repo": "plasma-nm-ts",
-        "rev": "a88dae79eed1b1171c86ac2739fc78a115368db9",
+        "rev": "dd6d835386c0960036fcdeaba0b1b3738e90ed46",
         "type": "github"
       },
       "original": {
@@ -470,11 +470,11 @@
         "nixpkgs": "nixpkgs_3"
       },
       "locked": {
-        "lastModified": 1798508117,
-        "narHash": "sha256-J30k9VD3hrnU3e7Oyd6T3iid2q+NAUWYjjcO4zT0N5w=",
+        "lastModified": 1798531101,
+        "narHash": "sha256-Sib4vZM3fBRsXrbpoVseZv9MxuN8KyTYvtnj6MrB+Mw=",
         "owner": "sebastka",
         "repo": "tern",
-        "rev": "800f5453f8ba0e7057990f6cb8a71648a2dbc0a1",
+        "rev": "d1f371b91f645e4006401dca59edcf43e500c605",
         "type": "github"
       },
       "original": {
