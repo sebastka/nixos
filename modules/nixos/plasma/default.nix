@@ -60,9 +60,8 @@
     pkgs.kdePackages.kate
     pkgs.haruna # KDE's video player (on mpv: FFmpeg's codecs, VA-API hardware decoding)
     pkgs.kdePackages.ktorrent # KDE's BitTorrent client
-    # Texel's desktop app (a PlayStation emulator, Kirigami): its CI's build, on its own nixpkgs (flake.nix), imported
-    # by the cache workflow (bin/import-closure)
-    self.inputs.texel.packages.${pkgs.stdenv.hostPlatform.system}.texel-desktop
+    pkgs.kdePackages.kdepim-addons # The Digital Clock's "PIM Events" calendar plugin: Akonadi's calendars (Merkuro's CalDAV ones, from programs.kde-pim, on by default with Plasma) in its calendar. Enabled per user in its settings (Calendar)
+    self.inputs.texel.packages.${pkgs.stdenv.hostPlatform.system}.texel-desktop  # Texel's desktop app (a PlayStation emulator, Kirigami): its CI's build, on its own nixpkgs (flake.nix), imported by the cache workflow (bin/import-closure)
     (pkgs.callPackage ../../../pkgs/kwi { }) # KDE's new terminal (GPU-rendered), next to Konsole: not in nixpkgs yet
   ];
 
