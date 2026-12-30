@@ -61,6 +61,7 @@
     pkgs.haruna # KDE's video player (on mpv: FFmpeg's codecs, VA-API hardware decoding)
     pkgs.kdePackages.ktorrent # KDE's BitTorrent client
     pkgs.kdePackages.kdepim-addons # The Digital Clock's "PIM Events" calendar plugin: Akonadi's calendars (Merkuro's CalDAV ones, from programs.kde-pim, on by default with Plasma) in its calendar. Enabled per user in its settings (Calendar)
+    pkgs.kdePackages.akonadi-calendar # Akonadi's calendar serializer (akonadi_serializer_kcalcore), which plasmashell finds in the system profile: without it, the PIM Events plugin gets every event without its content ("Item ... has no payload") and shows none. Merkuro is wrapped with its own; programs.kde-pim installs only the contacts' (akonadi-contacts)
     self.inputs.texel.packages.${pkgs.stdenv.hostPlatform.system}.texel-desktop  # Texel's desktop app (a PlayStation emulator, Kirigami): its CI's build, on its own nixpkgs (flake.nix), imported by the cache workflow (bin/import-closure)
     (pkgs.callPackage ../../../pkgs/kwi { }) # KDE's new terminal (GPU-rendered), next to Konsole: not in nixpkgs yet
   ];
