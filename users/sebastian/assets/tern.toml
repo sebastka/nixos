@@ -5,6 +5,7 @@ sent_folder = "Sent"
 [ui]
 threaded = false
 prefer_plain_text = false
+close_to_tray = true
 
 [ui.message_list]
 # Left to right: flag, subject, from, to, correspondent, date, attachment, size.

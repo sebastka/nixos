@@ -508,11 +508,11 @@
         "nixpkgs": "nixpkgs_3"
       },
       "locked": {
-        "lastModified": 1798644134,
-        "narHash": "sha256-dI3sSp0fgZaTWagvyoRjTq9MaI0f/IG4HfKwodeNtJU=",
+        "lastModified": 1798650335,
+        "narHash": "sha256-v23/mt959dUJdnDlhrj5iJKfHyML6GAqFaowylutNhc=",
         "owner": "sebastka",
         "repo": "tern",
-        "rev": "9e04ada4cbed11984deae10390585c36b767d859",
+        "rev": "066ec6ea9f42998db5f24aebf2fa8475aa360200",
         "type": "github"
       },
       "original": {
