@@ -146,6 +146,7 @@
     gettext # GNU envsubst
     zip
     unzip
+    _7zz # 7-Zip (7zz): .7z and most other archives; its free build, without RAR (unrar on desktops)
     openssl
     pkgs-unstable.python3 # Bare interpreter: scripts and REPL (projects: uv)
     pkgs-unstable.uv # Python projects (.venv, uv.lock): the same, recent version on every host (its lock format)
