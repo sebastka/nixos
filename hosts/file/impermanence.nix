@@ -19,6 +19,7 @@
       "/var/log" # The journal, Kopia's logs
       "/var/lib/nixos" # UIDs and GIDs allocated to users and groups
       "/var/lib/systemd" # Timers' last runs, the random seed
+      "/var/lib/logrotate" # Its state: when each log was last rotated (modules/nixos/common)
       "/var/lib/nfs" # NFS state: clients' locks and NFSv4 recovery, so clients reclaim after a reboot
       {
         directory = "/var/lib/kopia"; # Repository connection (./backup.nix)

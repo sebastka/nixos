@@ -83,6 +83,15 @@
   # 30 s, under the root slice or under user.slice, the control group most to blame killed (a service, a session, an
   # app). Before the kernel's OOM killer, which picks the processes it prefers first, however small (user managers'
   # sd-pam: login screens and sessions lost with them).
+  # logrotate's state (when each log was last rotated) in a directory of its own, persisted as such on hosts with
+  # impermanence (hosts/<host>/impermanence.nix): logrotate replaces its state file by renaming a new one over it,
+  # which a file bind-mounted from /persist refuses (EBUSY: every run failed, no log rotated)
+  services.logrotate.extraArgs = [
+    "--state"
+    "/var/lib/logrotate/status"
+  ];
+  systemd.services.logrotate.serviceConfig.StateDirectory = "logrotate";
+
   systemd.oomd = {
     enableRootSlice = true;
     enableUserSlices = true;

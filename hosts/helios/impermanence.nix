@@ -19,6 +19,7 @@
       "/var/log" # The journal, nginx's logs
       "/var/lib/nixos" # UIDs and GIDs allocated to users and groups
       "/var/lib/systemd" # Timers' last runs, the random seed, the clock (timesyncd)
+      "/var/lib/logrotate" # Its state: when each log was last rotated (modules/nixos/common)
       {
         # DynamicUser services' state: Kea's leases (./dhcp.nix), Stork's agent's certificates (./stork.nix), Vector's
         # position in the journal (./monitoring.nix), cloudflare-dyndns' last address (./acme.nix)
@@ -42,7 +43,6 @@
     ];
     files = [
       "/etc/machine-id" # The journal's directory name, and the WAN's DHCP identity (DUID): the same public IP
-      "/var/lib/logrotate.status"
     ];
   };
 

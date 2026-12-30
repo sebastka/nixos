@@ -20,6 +20,7 @@
       "/var/log" # The journal
       "/var/lib/nixos" # UIDs and GIDs allocated to users and groups
       "/var/lib/systemd" # Timers' last runs, the random seed, backlight and rfkill states
+      "/var/lib/logrotate" # Its state: when each log was last rotated (modules/nixos/common)
       {
         directory = "/var/lib/private"; # DynamicUser services' state
         mode = "0700";
@@ -62,7 +63,6 @@
     ];
     files = [
       "/etc/machine-id" # The journal's directory name, among others
-      "/var/lib/logrotate.status"
     ];
   };
 
