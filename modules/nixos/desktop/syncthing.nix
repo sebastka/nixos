@@ -94,6 +94,9 @@ in
             ];
             # A few seconds after the last change (default 10s): saves never wait on it
             fsWatcherEnabled = lib.mkDefault true;
+            # The watcher misses files in directories created while it runs, e.g. new Git branches (.git/refs/heads/feat/):
+            # find them within minutes, not at the hourly scan
+            rescanIntervalS = lib.mkDefault 300;
             versioning = lib.mkDefault {
               type = "trashcan";
               params.cleanoutDays = "7";
