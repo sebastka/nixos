@@ -1,10 +1,14 @@
 { pkgs, ... }:
 
-# Neovim: the full editor setup (Vim stays minimal, see modules/home/programs/vim). EDITOR: modules/home/environment.
+# Neovim: the full editor setup (Vim stays minimal, see modules/home/programs/vim), and the default editor wherever it
+# is installed (over the system's Vim, modules/nixos/common).
 # History (shada), swap and undo files: ~/.local/state/nvim, Neovim's default.
 {
+  home.sessionVariables.VISUAL = "nvim";
+
   programs.neovim = {
     enable = true;
+    defaultEditor = true; # EDITOR
     # No Python, Ruby or Node.js plugin hosts: no plugin here needs them
     withPython3 = false;
     withRuby = false;

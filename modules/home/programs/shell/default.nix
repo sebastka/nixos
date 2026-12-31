@@ -14,7 +14,7 @@
     se = "sudoedit";
     tailer = "tail --follow=name --retry"; # Keep following a file across log rotations
 
-    # systemd (EDITOR and PAGER, modules/home/environment, go through sudo: env_keep in modules/nixos/common)
+    # systemd (EDITOR and PAGER go through sudo: env_keep in modules/nixos/common)
     sctl = "sudo systemctl";
     jctl = "sudo journalctl";
 
