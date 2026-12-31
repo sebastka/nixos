@@ -126,7 +126,10 @@
 
   # Vim, the default editor for everyone (EDITOR and VISUAL), root and sudo included (sudo resets them; sudoedit still
   # takes the user's); users with Neovim (Home Manager's, modules/home/programs/neovim) get it instead. No nano.
-  programs.vim.defaultEditor = true;
+  programs.vim = {
+    enable = true;
+    defaultEditor = true;
+  };
   environment.variables.VISUAL = "vim";
   programs.nano.enable = false;
 
