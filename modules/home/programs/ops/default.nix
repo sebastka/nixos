@@ -124,6 +124,9 @@ in
     force = true; # Over the one `attic login` writes, if it ran
   };
 
+  # No version check by OpenTofu (Terraform's checkpoint), which writes ~/.terraform.d: updates come from Nix
+  home.sessionVariables.CHECKPOINT_DISABLE = "1";
+
   # The OpenTofu VS Code extension (modules/home/programs/vscode) runs our tofu-ls and tofu instead of its bundled
   # language server (as the coding agents' extensions, modules/home/programs/coding-agents)
   programs.vscode.profiles.default.userSettings = lib.mkIf config.programs.vscode.enable {
