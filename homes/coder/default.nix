@@ -30,19 +30,13 @@
   targets.genericLinux.enable = true; # Not NixOS: Nix's profile and data directories in the session
   targets.genericLinux.gpu.enable = false; # No GPU in the workspaces: no driver check (and its sudo hint) on each start
 
-  # System-wide on the desktops (modules/nixos/common)
-  home.sessionVariables = {
-    EDITOR = "nvim";
-    VISUAL = "nvim";
-    PAGER = "less";
-    NIXPKGS_ALLOW_UNFREE = "1"; # Unfree packages for flakes too, with --impure (below)
-  };
+  home.sessionVariables.NIXPKGS_ALLOW_UNFREE = "1"; # Unfree packages for flakes too, with --impure (below)
 
-  # bash, the image's login shell (the desktops' zsh isn't worth it here). Starship and direnv hook into it themselves.
   # The shared ll (../../modules/home/programs/shell), with colors: the image isn't NixOS, whose ls alias adds them on
   # the desktops
   home.shellAliases.ll = lib.mkForce "ls -alhvN --group-directories-first --color=auto";
 
+  # bash, the image's login shell (the desktops' zsh isn't worth it here). Starship and direnv hook into it themselves.
   programs.bash = {
     enable = true;
     historyFile = "${config.xdg.stateHome}/bash/history";

@@ -124,12 +124,7 @@
 
   programs.zsh.enable = true;
 
-  environment.variables = {
-    EDITOR = "nvim";
-    VISUAL = "nvim";
-    PAGER = "less";
-  };
-
+  # EDITOR, VISUAL and PAGER (modules/home/environment) kept through sudo, sudoedit and sudo -i included
   security.sudo.extraConfig = ''
     Defaults env_keep += "EDITOR VISUAL PAGER"
   '';

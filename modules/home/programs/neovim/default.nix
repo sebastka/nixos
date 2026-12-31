@@ -1,6 +1,6 @@
 { pkgs, ... }:
 
-# Neovim: the full editor setup (Vim stays minimal, see modules/home/programs/vim). EDITOR: modules/nixos/common.
+# Neovim: the full editor setup (Vim stays minimal, see modules/home/programs/vim). EDITOR: modules/home/environment.
 # History (shada), swap and undo files: ~/.local/state/nvim, Neovim's default.
 {
   programs.neovim = {

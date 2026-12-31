@@ -1,8 +1,14 @@
 { config, ... }:
 
 {
-  # EDITOR, VISUAL, PAGER are set system-wide in modules/nixos/common
-  # so they are available to all processes including those run via sudo.
+  # Editor and pager, for shells and graphical apps alike (session variables also go to systemd's environment.d), on
+  # the hosts and in Coder's workspaces. Kept through sudo: env_keep in modules/nixos/common.
+  home.sessionVariables = {
+    EDITOR = "nvim";
+    VISUAL = "nvim";
+    PAGER = "less";
+  };
+
   # Not set, as their defaults already apply: FCEDIT, SYSTEMD_EDITOR (EDITOR), SYSTEMD_PAGER (PAGER),
   # GCC_COLORS (GCC's default colors), LS_COLORS (ls' built-in colors), CLICOLOR (BSD ls only). Never TERM:
   # forcing it breaks terminals that announce better capabilities.
