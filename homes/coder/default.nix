@@ -15,6 +15,7 @@
     ../../modules/home/programs/htop
     ../../modules/home/programs/neovim
     ../../modules/home/programs/readline
+    ../../modules/home/programs/shell # The desktops' aliases
     ../../modules/home/programs/starship
     ../../modules/home/programs/vim
   ];
@@ -38,6 +39,10 @@
   };
 
   # bash, the image's login shell (the desktops' zsh isn't worth it here). Starship and direnv hook into it themselves.
+  # The shared ll (../../modules/home/programs/shell), with colors: the image isn't NixOS, whose ls alias adds them on
+  # the desktops
+  home.shellAliases.ll = lib.mkForce "ls -alhvN --group-directories-first --color=auto";
+
   programs.bash = {
     enable = true;
     historyFile = "${config.xdg.stateHome}/bash/history";
@@ -45,13 +50,6 @@
       "ignoredups"
       "ignorespace"
     ];
-    shellAliases = {
-      ll = "ls -alhvN --group-directories-first --color=auto";
-      grep = "grep --color=auto";
-      diff = "diff --color=auto";
-      g = "git";
-      gc = "git commit -v";
-    };
     # Nix's environment (PATH, NIX_PROFILES...): the installer leaves the shell's files alone (--no-modify-profile).
     # Before .bashrc's interactive check: Coder's scripts and code-server's terminals load it too.
     bashrcExtra = ''
