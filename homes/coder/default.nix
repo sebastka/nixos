@@ -30,8 +30,6 @@
   targets.genericLinux.enable = true; # Not NixOS: Nix's profile and data directories in the session
   targets.genericLinux.gpu.enable = false; # No GPU in the workspaces: no driver check (and its sudo hint) on each start
 
-  home.sessionVariables.NIXPKGS_ALLOW_UNFREE = "1"; # Unfree packages for flakes too, with --impure (below)
-
   # The shared ll (../../modules/home/programs/shell), with colors: the image isn't NixOS, whose ls alias adds them on
   # the desktops
   home.shellAliases.ll = lib.mkForce "ls -alhvN --group-directories-first --color=auto";
@@ -66,10 +64,6 @@
     ];
     sandbox = false;
   };
-
-  # Unfree packages, as on the desktops: this profile's own (flake.nix), and nix-shell's and nix-env's
-  # (config.nix). Flakes' (nix shell/run nixpkgs#...): NIXPKGS_ALLOW_UNFREE, above, with --impure.
-  xdg.configFile."nixpkgs/config.nix".text = "{ allowUnfree = true; }";
 
   # nix-ide's formatter (code-server's nix.formatterPath)
   home.packages = [ pkgs.nixfmt ];
