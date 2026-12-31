@@ -1,7 +1,7 @@
 { pkgs, ... }:
 
 # Neovim: the full editor setup (Vim stays minimal, see modules/home/programs/vim), and the default editor wherever it
-# is installed (over the system's Vim, modules/nixos/common).
+# is installed (over the system's Vim, modules/nixos/common/vim.nix).
 # History (shada), swap and undo files: ~/.local/state/nvim, Neovim's default.
 {
   home.sessionVariables.VISUAL = "nvim";

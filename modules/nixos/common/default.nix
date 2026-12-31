@@ -14,6 +14,8 @@
     ./nix-cache.nix
     ./openssh.nix
     ./user-email.nix
+    ./vim.nix
+    ./zsh.nix
     sops-nix.nixosModules.sops
   ];
 
@@ -121,17 +123,6 @@
   networking.domain = "home.karlsen.fr";
   networking.nftables.enable = true;
   networking.firewall.checkReversePath = lib.mkDefault "strict";
-
-  programs.zsh.enable = true;
-
-  # Vim, the default editor for everyone (EDITOR and VISUAL), root and sudo included (sudo resets them; sudoedit still
-  # takes the user's); users with Neovim (Home Manager's, modules/home/programs/neovim) get it instead. No nano.
-  programs.vim = {
-    enable = true;
-    defaultEditor = true;
-  };
-  environment.variables.VISUAL = "vim";
-  programs.nano.enable = false;
 
   environment.systemPackages = with pkgs; [
     wget

@@ -2,7 +2,7 @@
 
 {
   # The pager, for shells and graphical apps alike (session variables also go to systemd's environment.d), on the hosts
-  # and in Coder's workspaces. The editor: Neovim's (modules/home/programs/neovim), else Vim (modules/nixos/common).
+  # and in Coder's workspaces. The editor: Neovim's (modules/home/programs/neovim), else Vim (modules/nixos/common/vim.nix).
   home.sessionVariables.PAGER = "less";
 
   # Unfree packages on the command line, as in the systems (modules/nixos/common, which also sets the variable for

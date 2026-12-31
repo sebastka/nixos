@@ -14,7 +14,7 @@
     se = "sudoedit";
     tailer = "tail --follow=name --retry"; # Keep following a file across log rotations
 
-    # systemd (as root: Vim and less, the system's defaults; see modules/nixos/common)
+    # systemd (as root: Vim and less, the system's defaults; see modules/nixos/common/vim.nix)
     sctl = "sudo systemctl";
     jctl = "sudo journalctl";
 
