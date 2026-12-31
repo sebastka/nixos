@@ -124,16 +124,11 @@
 
   programs.zsh.enable = true;
 
-  # Vim, the default editor for everyone (EDITOR and VISUAL), root included; users with Neovim (Home Manager's,
-  # modules/home/programs/neovim) get it instead. No nano.
+  # Vim, the default editor for everyone (EDITOR and VISUAL), root and sudo included (sudo resets them; sudoedit still
+  # takes the user's); users with Neovim (Home Manager's, modules/home/programs/neovim) get it instead. No nano.
   programs.vim.defaultEditor = true;
   environment.variables.VISUAL = "vim";
   programs.nano.enable = false;
-
-  # EDITOR, VISUAL and PAGER (modules/home/environment) kept through sudo, sudoedit and sudo -i included
-  security.sudo.extraConfig = ''
-    Defaults env_keep += "EDITOR VISUAL PAGER"
-  '';
 
   environment.systemPackages = with pkgs; [
     wget
