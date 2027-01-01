@@ -120,10 +120,11 @@ in
     };
 
     # Mounted shares wait for the server as long as it takes (hard: no lost writes), through file's own reboots. They're
-    # unmounted when the server is unreachable (the laptop left home, the cable is out...), the next access mounting
-    # them again (automount): when a connection goes down, and before the system sleeps. A share stuck on an
-    # unreachable server blocks the suspend otherwise: its programs can't be frozen, the screen off, the system neither
-    # asleep nor awake.
+    # unmounted when the server is unreachable, neither on the LAN nor through the tailnet (its subnet route: the laptop
+    # left home without Tailscale, the cable is out...), the next access mounting them again (automount): when a
+    # connection goes down, before the system sleeps, and every 30 s otherwise (Tailscale stopping, a network up but
+    # cut off: no connection goes down). A share stuck on an unreachable server blocks the suspend otherwise: its
+    # programs can't be frozen, the screen off, the system neither asleep nor awake.
     networking.networkmanager.dispatcherScripts = [
       {
         source = lib.getExe (
@@ -144,6 +145,19 @@ in
       before = [ "sleep.target" ];
       serviceConfig.Type = "oneshot";
       script = "${lib.getExe unmountUnreachable} 'before sleeping'";
+    };
+    systemd.services.nfs-unmount-unreachable = {
+      description = "Unmount NFS shares whose server is unreachable";
+      serviceConfig.Type = "oneshot";
+      script = "${lib.getExe unmountUnreachable} '(neither the LAN nor the tailnet)'";
+    };
+    systemd.timers.nfs-unmount-unreachable = {
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnBootSec = "30s";
+        OnUnitActiveSec = "30s";
+        AccuracySec = "5s";
+      };
     };
   };
 }
