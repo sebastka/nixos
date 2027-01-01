@@ -36,6 +36,31 @@ let
         notify-send --app-name=NFS --icon=folder-remote --urgency=critical "$1" "$2"
     '';
   };
+
+  # Unmounts the mounted shares if the server is unreachable, by force when busy: programs waiting on them get an
+  # error instead of hanging. Then notifies: unmount-unreachable <why> (the notification's end)
+  unmountUnreachable = pkgs.writeShellApplication {
+    name = "nfs-unmount-unreachable";
+    runtimeInputs = [
+      pkgs.bash # /dev/tcp
+      pkgs.coreutils
+      pkgs.gnugrep
+      pkgs.util-linux # findmnt, umount
+    ];
+    text = ''
+      mounts="$(findmnt --list --noheadings --types nfs4 --output TARGET | grep '^${root}/' || true)"
+      [ -n "$mounts" ] || exit 0
+      # Reachable (through another connection too: wired and Wi-Fi...): nothing to do
+      if timeout 2 bash -c '</dev/tcp/${server}/2049' 2>/dev/null; then
+        exit 0
+      fi
+      # Deepest first (homelab/k8s under homelab)
+      echo "$mounts" | sort -r | while read -r mount; do
+        umount "$mount" 2>/dev/null || umount --force --lazy "$mount"
+      done
+      ${lib.getExe notify} "NFS shares unmounted" "${server} unreachable $1"
+    '';
+  };
 in
 
 {
@@ -94,41 +119,31 @@ in
       '';
     };
 
-    # Mounted shares wait for the server as long as it takes (hard: no lost writes), through file's own reboots. When
-    # a connection goes down and the server is unreachable (the laptop left home, the cable is out...), they're
-    # unmounted, by force when busy: programs waiting on them get an error instead of hanging. The next access mounts
-    # them again (automount).
+    # Mounted shares wait for the server as long as it takes (hard: no lost writes), through file's own reboots. They're
+    # unmounted when the server is unreachable (the laptop left home, the cable is out...), the next access mounting
+    # them again (automount): when a connection goes down, and before the system sleeps. A share stuck on an
+    # unreachable server blocks the suspend otherwise: its programs can't be frozen, the screen off, the system neither
+    # asleep nor awake.
     networking.networkmanager.dispatcherScripts = [
       {
         source = lib.getExe (
           pkgs.writeShellApplication {
-            name = "nfs-unmount-unreachable";
-            runtimeInputs = [
-              pkgs.bash # /dev/tcp
-              pkgs.coreutils
-              pkgs.gnugrep
-              pkgs.util-linux # findmnt, umount
-            ];
+            name = "nfs-unmount-unreachable-on-down";
             text = ''
               case "$2" in
-                down | vpn-down) ;;
-                *) exit 0 ;;
+                down | vpn-down) exec ${lib.getExe unmountUnreachable} "since $1 went down" ;;
               esac
-              mounts="$(findmnt --list --noheadings --types nfs4 --output TARGET | grep '^${root}/' || true)"
-              [ -n "$mounts" ] || exit 0
-              # Reachable through another connection (wired and Wi-Fi...): nothing to do
-              if timeout 2 bash -c '</dev/tcp/${server}/2049' 2>/dev/null; then
-                exit 0
-              fi
-              # Deepest first (homelab/k8s under homelab)
-              echo "$mounts" | sort -r | while read -r mount; do
-                umount "$mount" 2>/dev/null || umount --force --lazy "$mount"
-              done
-              ${lib.getExe notify} "NFS shares unmounted" "${server} unreachable since $1 went down"
             '';
           }
         );
       }
     ];
+    systemd.services.nfs-unmount-unreachable-before-sleep = {
+      description = "Unmount NFS shares whose server is unreachable, before the system sleeps";
+      wantedBy = [ "sleep.target" ];
+      before = [ "sleep.target" ];
+      serviceConfig.Type = "oneshot";
+      script = "${lib.getExe unmountUnreachable} 'before sleeping'";
+    };
   };
 }
