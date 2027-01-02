@@ -227,11 +227,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798761689,
-        "narHash": "sha256-8eDmQyACiHBukyFAvLxDv2Tft/3tlbg97uqkv1PH2D0=",
+        "lastModified": 1798844978,
+        "narHash": "sha256-VK7wRFspTtdqeVcugq6mKqWOFku/pHCbFO36/Kfojt0=",
         "owner": "nix-community",
         "repo": "nixos-apple-silicon",
-        "rev": "c74322744e8e291a9c1c38f5046e2aed440e408a",
+        "rev": "99dab4083f8f906e3bec2a7d1bbb7a57511b367d",
         "type": "github"
       },
       "original": {
@@ -296,11 +296,11 @@
     },
     "nixpkgs-unstable": {
       "locked": {
-        "lastModified": 1798585937,
-        "narHash": "sha256-cFFBlN1oB3vUYCTO5xXnLITRXejvLt/Nu7qx63hJFRs=",
+        "lastModified": 1798707818,
+        "narHash": "sha256-TbqgSnCgbXo0j6r/7eFWSHj5cYQFL4CGfG7kNivfRgU=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "0a961f2ba865a8881a7689536f72d7a37a9b0c9b",
+        "rev": "11059ad89cac3bcc4be50a035eeceb52e0545eec",
         "type": "github"
       },
       "original": {
@@ -328,11 +328,11 @@
     },
     "nixpkgs_3": {
       "locked": {
-        "lastModified": 1798627441,
-        "narHash": "sha256-uL+VwtefSFGHFkQv2/jqwzHQB7WsnK2KZAVAA5dggV8=",
+        "lastModified": 1798703951,
+        "narHash": "sha256-nQAwnpTmcUIDa69zhFZA75nCjxIBDa08l4Eq1ZQAhQ0=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "02a9f7a576edafdffba565cbfd9fabf5996e88f6",
+        "rev": "32495c760d5d963a175b0048d9447612acc3574f",
         "type": "github"
       },
       "original": {
@@ -508,11 +508,11 @@
         "nixpkgs": "nixpkgs_3"
       },
       "locked": {
-        "lastModified": 1798749593,
-        "narHash": "sha256-czZRh1bU3+ZfvUALBP3uICDxXXB2UaZ5u2wKNTTuc0o=",
+        "lastModified": 1798829866,
+        "narHash": "sha256-/bDH0ryZYgMKILC9dbzwurP6Ahgh0WPtsbjhZCCpwWM=",
         "owner": "sebastka",
         "repo": "tern",
-        "rev": "7f15a7e607d25934d700e5027f5e257d9134aafc",
+        "rev": "38130e992987fb20eb8a62ec6ed45ba320758a46",
         "type": "github"
       },
       "original": {
@@ -527,11 +527,11 @@
         "rust-overlay": "rust-overlay_2"
       },
       "locked": {
-        "lastModified": 1798761466,
-        "narHash": "sha256-xzR37UTbGkwn8ixrKrkTP/89EppYU+eGeQ8SQtt9Ssc=",
+        "lastModified": 1798849585,
+        "narHash": "sha256-8rMwhabtt+VrFhhiXJb0WBv8mt2x2IJS3mLTvFJTHcA=",
         "owner": "sebastka",
         "repo": "texel",
-        "rev": "e0246128bf7d17fcd2835eedc534aa024284157e",
+        "rev": "d625aa285df6929082a2af5d253cead2dd5f2313",
         "type": "github"
       },
       "original": {
